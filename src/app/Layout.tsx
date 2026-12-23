@@ -1,0 +1,116 @@
+import { useEffect } from 'react';
+import { Ellipsis } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { ALL_ITEMS, CAPTURE, NAV, TAB_PATHS, TABS, type NavItem } from './nav';
+
+const TITLES: Record<string, string> = Object.fromEntries(
+  [...ALL_ITEMS, CAPTURE].map((i) => [i.path, i.label]),
+);
+
+/** 整體版型：768px 以上是側邊欄，以下是底部導覽 */
+export function Layout() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const title = TITLES[pathname];
+    document.title = title ? `${title}｜成長 OS` : '成長 OS';
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return (
+    <div className="md:flex">
+      <Sidebar />
+      <main className="min-w-0 flex-1 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-10 md:py-10">
+        <Outlet />
+      </main>
+      <BottomNav pathname={pathname} />
+    </div>
+  );
+}
+
+function Sidebar() {
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface md:flex">
+      <div className="p-4">
+        <p className="px-2 font-semibold">成長 OS</p>
+        <Link
+          to={CAPTURE.path}
+          className="mt-4 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent font-medium text-on-accent hover:opacity-90"
+        >
+          <CAPTURE.icon size={18} aria-hidden />
+          {CAPTURE.label}
+        </Link>
+      </div>
+      <nav aria-label="主選單" className="flex-1 overflow-y-auto px-4 pb-4">
+        {NAV.map((group, i) => (
+          <section key={group.title} className={i > 0 ? 'mt-4' : ''}>
+            {/* 第一組不需要標題，位置本身就說明了用途 */}
+            <h2 className={i > 0 ? 'px-2 pb-1 text-sm text-muted' : 'sr-only'}>{group.title}</h2>
+            <ul>
+              {group.items.map((item) => (
+                <li key={item.path}>
+                  <SidebarLink item={item} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+function SidebarLink({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      to={item.path}
+      end={item.path === '/'}
+      className={({ isActive }) =>
+        `flex min-h-9 items-center gap-3 rounded-lg px-2 text-[15px] ${
+          isActive ? 'bg-raised font-medium text-text' : 'text-muted hover:bg-raised hover:text-text'
+        }`
+      }
+    >
+      <item.icon size={18} aria-hidden className="shrink-0" />
+      {item.label}
+    </NavLink>
+  );
+}
+
+const tabClass = (active: boolean) =>
+  `flex h-16 flex-col items-center justify-center gap-1 text-xs ${active ? 'text-accent' : 'text-muted'}`;
+
+function BottomNav({ pathname }: { pathname: string }) {
+  // 不在底部導覽上的頁面都歸在「更多」底下
+  const inMore = !TAB_PATHS.includes(pathname);
+  const tab = (item: NavItem) => (
+    <NavLink
+      key={item.path}
+      to={item.path}
+      end={item.path === '/'}
+      className={({ isActive }) => tabClass(isActive)}
+    >
+      <item.icon size={22} aria-hidden />
+      {item.label}
+    </NavLink>
+  );
+
+  return (
+    <nav
+      aria-label="底部導覽"
+      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {TABS.left.map(tab)}
+      <Link to={CAPTURE.path} aria-label={CAPTURE.label} className="flex h-16 items-center justify-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-accent text-on-accent">
+          <CAPTURE.icon size={24} aria-hidden />
+        </span>
+      </Link>
+      {TABS.right.map(tab)}
+      <Link to="/more" aria-current={pathname === '/more' ? 'page' : undefined} className={tabClass(inMore)}>
+        <Ellipsis size={22} aria-hidden />
+        更多
+      </Link>
+    </nav>
+  );
+}

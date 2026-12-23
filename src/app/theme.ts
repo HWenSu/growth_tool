@@ -9,7 +9,8 @@ export function readTheme(): Theme {
   try {
     return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
   } catch {
-    return 'dark'; // 瀏覽器禁止儲存時仍可使用
+    // 瀏覽器禁止儲存時，沿用畫面目前的主題
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   }
 }
 
@@ -28,5 +29,5 @@ export function applyTheme(theme: Theme) {
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(readTheme);
   useEffect(() => applyTheme(theme), [theme]);
-  return { theme, toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) };
+  return { theme, setTheme, toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) };
 }

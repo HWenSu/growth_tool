@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Theme } from './theme';
+import { useTheme } from './theme';
 
 // class 必須寫成完整字串，Tailwind 才掃描得到
 const SWATCHES = [
@@ -18,19 +18,15 @@ const TASKS = [
   { id: 3, title: '回覆客戶的修改意見', meta: '逾期 1 天', tone: 'text-danger' },
 ];
 
-interface Props {
-  theme: Theme;
-  onToggleTheme: () => void;
-}
-
 /** 設計基準頁：集中檢視色彩、文字與基本元件在兩種主題下的樣子 */
-export function StyleGuide({ theme, onToggleTheme }: Props) {
+export function StyleGuide() {
+  const { theme, toggleTheme } = useTheme();
   const [done, setDone] = useState<number[]>([]);
   const toggle = (id: number) =>
     setDone((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
+    <div className="max-w-4xl">
       <header className="flex items-center justify-between gap-4 border-b border-line pb-6">
         <div>
           <h1 className="text-2xl font-semibold">設計基準</h1>
@@ -38,7 +34,7 @@ export function StyleGuide({ theme, onToggleTheme }: Props) {
         </div>
         <button
           type="button"
-          onClick={onToggleTheme}
+          onClick={toggleTheme}
           className="min-h-11 shrink-0 rounded-lg border border-line-strong px-4 text-sm hover:bg-raised"
         >
           切換{theme === 'dark' ? '亮色' : '深色'}
@@ -122,6 +118,6 @@ export function StyleGuide({ theme, onToggleTheme }: Props) {
           })}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

@@ -1,8 +1,29 @@
+import type { ReactElement } from 'react';
+import { HashRouter, Route, Routes } from 'react-router';
+import { Layout } from './Layout';
+import { ALL_ITEMS, CAPTURE } from './nav';
+import { ComingPage, MorePage, NotFoundPage, SettingsPage } from './pages';
 import { StyleGuide } from './StyleGuide';
-import { useTheme } from './theme';
 
-// 步驟 1 先顯示設計基準頁；步驟 2 會換成側邊欄版型與路由。
+/** 已完成的頁面。做好一個模組就在這裡加一行，其餘會自動顯示「尚未開放」 */
+const READY: Record<string, ReactElement> = {
+  '/settings': <SettingsPage />,
+};
+
+// 使用 HashRouter（網址帶 #）：放到任何靜態空間都能直接開啟內頁，不需要伺服器設定
 export function App() {
-  const { theme, toggleTheme } = useTheme();
-  return <StyleGuide theme={theme} onToggleTheme={toggleTheme} />;
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          {[...ALL_ITEMS, CAPTURE].map((item) => (
+            <Route key={item.path} path={item.path} element={READY[item.path] ?? <ComingPage item={item} />} />
+          ))}
+          <Route path="/more" element={<MorePage />} />
+          <Route path="/style-guide" element={<StyleGuide />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  );
 }
