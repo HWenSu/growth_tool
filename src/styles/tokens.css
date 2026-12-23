@@ -1,0 +1,38 @@
+/*
+ * 設計變數：全站顏色只在這裡定義。
+ * 元件一律使用 bg-surface、text-muted 這類語意名稱，不直接寫色碼，
+ * 這樣切換主題或調整品牌色時只需要改這個檔案。
+ * 文字與底色的對比度由 tests/tokens.test.ts 把關。
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #121417;        /* 最底層背景 */
+  --surface: #1a1d21;       /* 卡片、側邊欄 */
+  --raised: #24282e;        /* 浮起的元素：輸入框、hover、選單 */
+  --line: #31363d;          /* 分隔線 */
+  --line-strong: #737c88;   /* 需要辨識的邊框：輸入框、核取方塊 */
+  --text: #eceef1;
+  --muted: #a3abb6;         /* 次要文字 */
+  --accent: #8ab0ff;        /* 主要操作、目前選取 */
+  --on-accent: #0f1a33;     /* 放在 accent 上的文字 */
+  --success: #6fcf9b;
+  --warning: #e8b45a;
+  --danger: #ff8f86;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f3f4f6;
+  --surface: #ffffff;
+  --raised: #e9ebef;
+  --line: #d9dde3;
+  --line-strong: #7a838f;
+  --text: #1a1d21;
+  --muted: #555e6a;
+  --accent: #2c5bc7;
+  --on-accent: #ffffff;
+  --success: #1b6e44;
+  --warning: #825300;
+  --danger: #b3332a;
+}

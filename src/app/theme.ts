@@ -1,0 +1,32 @@
+import { useEffect, useState } from 'react';
+
+export type Theme = 'dark' | 'light';
+
+/** 與 index.html 內的預載程式使用同一個 key */
+export const THEME_KEY = 'growth-os:theme';
+
+export function readTheme(): Theme {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark'; // 瀏覽器禁止儲存時仍可使用
+  }
+}
+
+export function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  // 手機瀏覽器網址列的顏色跟著背景走
+  const canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+  if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // 存不了就只在這次瀏覽有效
+  }
+}
+
+export function useTheme() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  useEffect(() => applyTheme(theme), [theme]);
+  return { theme, toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) };
+}
