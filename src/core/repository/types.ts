@@ -17,7 +17,12 @@ export interface Repository<T extends BaseEntity> {
 
 /** 已存的資料無法辨識。丟出這個錯誤時不會寫入任何東西，原始資料會保留 */
 export class DataUnreadableError extends Error {
-  constructor(collection: string, cause?: unknown) {
+  constructor(
+    collection: string,
+    /** 原始內容，備份時會原封不動保留 */
+    readonly raw: string,
+    cause?: unknown,
+  ) {
     super(`「${collection}」的資料無法讀取。為了避免覆蓋，已停止寫入，原始資料仍保留在瀏覽器中。`, { cause });
     this.name = 'DataUnreadableError';
   }

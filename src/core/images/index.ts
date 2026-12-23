@@ -1,4 +1,4 @@
-import { createStore, get, set } from 'idb-keyval';
+import { createStore, delMany, entries, get, set, setMany } from 'idb-keyval';
 import { StorageFullError } from '@/core/repository/types';
 import { useAttachments } from '@/core/store';
 import type { Attachment, EntityType } from '@/core/types';
@@ -18,8 +18,7 @@ export async function attachImage(ownerType: EntityType, ownerId: string, file: 
   try {
     await set(ref, blob, store);
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'QuotaExceededError') throw new StorageFullError(error);
-    throw error;
+    throw toStorageError(error);
   }
   return useAttachments.getState().add({
     ownerType, ownerId, name: file.name, mimeType: blob.type, storage: 'local', ref,
@@ -28,3 +27,18 @@ export async function attachImage(ownerType: EntityType, ownerId: string, file: 
 
 /** 讀取本機圖片；找不到時回傳 undefined */
 export const readImage = (ref: string) => get<Blob>(ref, store);
+
+/** 以下供備份使用 */
+export const readAllImages = () => entries<string, Blob>(store);
+export const writeImages = (images: [string, Blob][]) =>
+  setMany(images, store).catch((error) => {
+    throw toStorageError(error);
+  });
+export const deleteImages = (refs: string[]) => delMany(refs, store);
+
+/** 把 IndexedDB 的空間不足錯誤換成看得懂的訊息 */
+export function toStorageError(error: unknown) {
+  return error instanceof DOMException && error.name === 'QuotaExceededError'
+    ? new StorageFullError(error)
+    : error;
+}

@@ -23,6 +23,7 @@ npm run build    # 型別檢查並產生正式版本
 | `src/core/repository` | 資料存取介面與 localStorage 實作 |
 | `src/core/store` | 畫面使用的資料 store，更換後端時改這裡 |
 | `src/core/images` | 圖片壓縮與 IndexedDB 儲存 |
+| `src/core/backup` | JSON 匯出、匯入檢查與自動備份 |
 | `src/features` | 各功能模組（步驟 6 起建立） |
 | `src/styles/tokens.css` | 色彩變數，改配色只動這裡 |
 
@@ -31,7 +32,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 1. 專案初始化與設計變數
 - [x] 2. 版型與路由
 - [x] 3. 資料層
-- [ ] 4. JSON 備份
+- [x] 4. JSON 備份
 - [ ] 5. 共用元件
 - [ ] 6. Quick Capture 與精簡版專案
 - [ ] 7. 待辦

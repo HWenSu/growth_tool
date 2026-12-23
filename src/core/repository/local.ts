@@ -53,17 +53,39 @@ export class LocalRepository<T extends BaseEntity> implements Repository<T> {
     try {
       return this.file.parse(JSON.parse(raw)).items;
     } catch (error) {
-      throw new DataUnreadableError(this.collection, error);
+      throw new DataUnreadableError(this.collection, raw, error);
     }
   }
 
   private write(items: T[]): void {
-    try {
-      localStorage.setItem(this.key, JSON.stringify({ version: FORMAT_VERSION, items }));
-    } catch (error) {
-      if (error instanceof DOMException && /quota/i.test(error.name)) throw new StorageFullError(error);
-      throw error;
-    }
+    setItem(this.key, serialize(items));
+  }
+}
+
+/** 一種資料實際寫進 localStorage 的內容 */
+export const serialize = (items: unknown[]) => JSON.stringify({ version: FORMAT_VERSION, items });
+
+function setItem(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    if (error instanceof DOMException && /quota/i.test(error.name)) throw new StorageFullError(error);
+    throw error;
+  }
+}
+
+/** 一次取代多種資料。任何一種寫入失敗，就全部還原成原本的內容 */
+export function replaceCollections(contents: Record<string, string>): void {
+  const keys = Object.keys(contents).map((name) => STORAGE_PREFIX + name);
+  const previous = keys.map((key) => [key, localStorage.getItem(key)] as const);
+  const clear = () => keys.forEach((key) => localStorage.removeItem(key));
+  try {
+    clear(); // 先清空再寫入，新舊資料才不會同時佔用空間
+    for (const [name, content] of Object.entries(contents)) setItem(STORAGE_PREFIX + name, content);
+  } catch (error) {
+    clear();
+    for (const [key, content] of previous) if (content !== null) localStorage.setItem(key, content);
+    throw error;
   }
 }
 
