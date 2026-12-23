@@ -19,7 +19,10 @@ npm run build    # 型別檢查並產生正式版本
 |---|---|
 | `src/app` | 版型、路由、主題 |
 | `src/app/nav.ts` | 導覽項目，新增頁面從這裡開始 |
-| `src/core` | 型別、資料存取、商業規則（步驟 3 起建立） |
+| `src/core/types` | 所有資料的格式定義 |
+| `src/core/repository` | 資料存取介面與 localStorage 實作 |
+| `src/core/store` | 畫面使用的資料 store，更換後端時改這裡 |
+| `src/core/images` | 圖片壓縮與 IndexedDB 儲存 |
 | `src/features` | 各功能模組（步驟 6 起建立） |
 | `src/styles/tokens.css` | 色彩變數，改配色只動這裡 |
 
@@ -27,7 +30,7 @@ npm run build    # 型別檢查並產生正式版本
 
 - [x] 1. 專案初始化與設計變數
 - [x] 2. 版型與路由
-- [ ] 3. 資料層
+- [x] 3. 資料層
 - [ ] 4. JSON 備份
 - [ ] 5. 共用元件
 - [ ] 6. Quick Capture 與精簡版專案

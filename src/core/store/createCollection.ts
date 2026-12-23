@@ -1,0 +1,99 @@
+import type { z } from 'zod';
+import { create } from 'zustand';
+import type { Repository } from '@/core/repository/types';
+import type { BaseEntity } from '@/core/types';
+import { newId } from '@/core/utils/id';
+
+type Managed = 'id' | 'createdAt' | 'updatedAt' | 'deletedAt';
+/** 對 union 的每個成員分別 Omit，保留 period 與 periodKey 這類配對關係 */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+export interface CollectionState<T extends BaseEntity, Input> {
+  /** 未刪除的資料 */
+  items: T[];
+  status: 'idle' | 'ready' | 'error';
+  error: Error | null;
+  load: () => Promise<void>;
+  /** 只需填必要欄位，其餘用預設值 */
+  add: (input: DistributiveOmit<Input, Managed>) => Promise<T>;
+  update: (id: string, patch: Partial<DistributiveOmit<T, Managed>>) => Promise<void>;
+  /** 一次更新多筆，例如拖曳排序 */
+  updateMany: (patches: { id: string; patch: Partial<DistributiveOmit<T, Managed>> }[]) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+  /** 復原剛刪除的資料 */
+  restore: (id: string) => Promise<void>;
+}
+
+/**
+ * 為一種資料建立 store。畫面會先更新，再寫入 repository；
+ * 寫入失敗時還原成實際存到的內容並丟出錯誤，不會讓人誤以為已存檔。
+ */
+export function createCollection<T extends BaseEntity, Input>(
+  idPrefix: string,
+  schema: z.ZodType<T, Input>,
+  repository: Repository<T>,
+) {
+  const useCollection = create<CollectionState<T, Input>>()((set, get) => {
+    const load = async () => {
+      try {
+        set({ items: await repository.list(), status: 'ready', error: null });
+      } catch (error) {
+        set({ status: 'error', error: error as Error });
+      }
+    };
+
+    const save = async (nextItems: T[], persist: () => Promise<void>) => {
+      set({ items: nextItems });
+      try {
+        await persist();
+      } catch (error) {
+        await load();
+        throw error;
+      }
+    };
+
+    const updateMany: CollectionState<T, Input>['updateMany'] = async (patches) => {
+      const now = new Date().toISOString();
+      const changed = new Map<string, T>();
+      for (const { id, patch } of patches) {
+        const current = changed.get(id) ?? get().items.find((item) => item.id === id);
+        if (!current) throw new Error(`找不到要更新的資料：${id}`);
+        changed.set(id, schema.parse({ ...current, ...patch, id, updatedAt: now }));
+      }
+      await save(
+        get().items.map((item) => changed.get(item.id) ?? item),
+        () => repository.upsertMany([...changed.values()]),
+      );
+    };
+
+    return {
+      items: [],
+      status: 'idle',
+      error: null,
+      load,
+      updateMany,
+      update: (id, patch) => updateMany([{ id, patch }]),
+      add: async (input) => {
+        const now = new Date().toISOString();
+        const item = schema.parse({
+          ...input, id: newId(idPrefix), createdAt: now, updatedAt: now, deletedAt: null,
+        });
+        await save([...get().items, item], () => repository.upsertMany([item]));
+        return item;
+      },
+      remove: (id) =>
+        save(get().items.filter((item) => item.id !== id), () => repository.remove(id)),
+      restore: async (id) => {
+        const item = (await repository.list({ includeDeleted: true })).find((x) => x.id === id);
+        if (!item) throw new Error(`找不到要復原的資料：${id}`);
+        await repository.upsertMany([
+          { ...item, deletedAt: null, updatedAt: new Date().toISOString() },
+        ]);
+        await load();
+      },
+    };
+  });
+
+  repository.subscribe(() => void useCollection.getState().load());
+  return useCollection;
+}

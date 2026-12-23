@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
+import { LOCAL_CHAR_LIMIT, localCharsUsed } from '@/core/repository/local';
 import { NAV, TAB_PATHS, type NavItem } from './nav';
 import { useTheme, type Theme } from './theme';
 
@@ -73,6 +74,7 @@ export function SettingsPage() {
           ))}
         </div>
       </fieldset>
+      <StorageSection />
       <section className="mt-8">
         <h2 className="text-lg font-semibold">設計基準</h2>
         <Link to="/style-guide" className="mt-1 inline-flex min-h-11 items-center text-accent underline underline-offset-4">
@@ -80,6 +82,19 @@ export function SettingsPage() {
         </Link>
       </section>
     </div>
+  );
+}
+
+function StorageSection() {
+  const percent = (localCharsUsed() / LOCAL_CHAR_LIMIT) * 100;
+  return (
+    <section className="mt-8">
+      <h2 className="text-lg font-semibold">儲存空間</h2>
+      <p className="mt-2">文字資料約使用 {percent < 1 ? '不到 1' : Math.round(percent)}%</p>
+      <p className="mt-1 text-sm text-muted">
+        資料只存在這個瀏覽器，不會同步到其他裝置。清除瀏覽器資料會一併刪除。
+      </p>
+    </section>
   );
 }
 

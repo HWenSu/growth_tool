@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
 import { ALL_ITEMS, CAPTURE, TAB_PATHS } from '@/app/nav';
+import { STORAGE_PREFIX } from '@/core/repository/local';
+import { loadAll } from '@/core/store';
 
 beforeEach(() => {
   localStorage.clear();
@@ -45,4 +47,13 @@ it('設定頁可以切換主題', () => {
 it('錯誤網址會顯示找不到頁面', () => {
   open('/nope');
   expect(heading()).toBe('找不到這個頁面');
+});
+
+it('資料讀取失敗時在畫面上提示', async () => {
+  localStorage.setItem(`${STORAGE_PREFIX}tasks`, '{壞掉');
+  await loadAll();
+  open('/');
+  expect(screen.getByRole('alert').textContent).toContain('tasks');
+  localStorage.clear();
+  await loadAll();
 });

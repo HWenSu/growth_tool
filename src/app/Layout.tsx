@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Ellipsis } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { useLoadErrors } from '@/core/store';
 import { ALL_ITEMS, CAPTURE, NAV, TAB_PATHS, TABS, type NavItem } from './nav';
 
 const TITLES: Record<string, string> = Object.fromEntries(
@@ -21,9 +22,22 @@ export function Layout() {
     <div className="md:flex">
       <Sidebar />
       <main className="min-w-0 flex-1 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-10 md:py-10">
+        <LoadErrors />
         <Outlet />
       </main>
       <BottomNav pathname={pathname} />
+    </div>
+  );
+}
+
+function LoadErrors() {
+  const errors = useLoadErrors();
+  if (errors.length === 0) return null;
+  return (
+    <div role="alert" className="mb-6 max-w-2xl rounded-lg border border-danger bg-surface p-4 text-sm">
+      {errors.map((e) => (
+        <p key={e.message}>{e.message}</p>
+      ))}
     </div>
   );
 }
