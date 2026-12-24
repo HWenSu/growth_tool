@@ -143,6 +143,22 @@ export const articleSchema = taggable.extend({
   noteHtml: z.string().default(''),
 });
 
+export const bookSchema = taggable.extend({
+  title: z.string().min(1),
+  author: z.string().default(''),
+  /** 想讀、在讀、讀完 */
+  status: z.enum(['want', 'reading', 'done']).default('want'),
+  currentPage: z.number().int().nonnegative().default(0),
+  totalPages: z.number().int().positive().nullable().default(null),
+  rating: z.number().int().min(1).max(5).nullable().default(null),
+  startedOn: dateKey.nullable().default(null),
+  finishedOn: dateKey.nullable().default(null),
+  /** 核心摘錄 */
+  excerpts: z.array(z.object({ id, text: z.string(), page: z.number().int().nonnegative().nullable() })).default([]),
+  /** 心得 */
+  noteHtml: z.string().default(''),
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -156,3 +172,4 @@ export type Habit = z.infer<typeof habitSchema>;
 export type HabitLog = z.infer<typeof habitLogSchema>;
 export type Idea = z.infer<typeof ideaSchema>;
 export type Article = z.infer<typeof articleSchema>;
+export type Book = z.infer<typeof bookSchema>;

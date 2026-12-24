@@ -48,6 +48,7 @@ export const useHabits = collection('habits', '習慣', 'habit', t.habitSchema);
 export const useHabitLogs = collection('habitLogs', '習慣打卡', 'hlog', t.habitLogSchema);
 export const useIdeas = collection('ideas', '靈感', 'idea', t.ideaSchema);
 export const useArticles = collection('articles', '文章', 'art', t.articleSchema);
+export const useBooks = collection('books', '書籍', 'book', t.bookSchema);
 
 /** 啟動時載入全部資料。讀取失敗不會丟出錯誤，請用 useLoadErrors 取得 */
 export async function loadAll(): Promise<void> {

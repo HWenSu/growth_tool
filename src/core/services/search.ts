@@ -1,14 +1,15 @@
 import { useMemo } from 'react';
-import { useArticles, useGoals, useHabits, useIdeas, useProjects, useTags, useTasks } from '@/core/store';
+import { useArticles, useBooks, useGoals, useHabits, useIdeas, useProjects, useTags, useTasks } from '@/core/store';
 import { describeWeek } from '@/core/utils/date';
 import { matchesQuery, matchesTags } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
+import { bookStatusLabel } from './books';
 import { describeFrequency } from './habits';
 import { firstLine } from './links';
 import { projectStatusLabel } from './projects';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article';
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
@@ -17,6 +18,7 @@ export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'habit', label: '習慣' },
   { value: 'idea', label: '靈感' },
   { value: 'article', label: '文章' },
+  { value: 'book', label: '閱讀' },
 ];
 
 export interface SearchItem {
@@ -43,6 +45,7 @@ export function useSearchItems(): SearchItem[] {
   const habits = useHabits((s) => s.items);
   const ideas = useIdeas((s) => s.items);
   const articles = useArticles((s) => s.items);
+  const books = useBooks((s) => s.items);
 
   return useMemo(() => {
     const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
@@ -77,9 +80,14 @@ export function useSearchItems(): SearchItem[] {
         body: [htmlToText(a.noteHtml), urlName(a.url)].filter(Boolean).join('\n'),
         info: [articleStatusLabel(a.status), siteName(a.url)].filter(Boolean).join('・'),
       })),
+      ...books.map((b): SearchItem => ({
+        ...base(b), type: 'book', title: b.title, to: `/books?open=${b.id}`,
+        body: [...b.excerpts.map((x) => x.text), htmlToText(b.noteHtml), b.author].filter(Boolean).join('\n'),
+        info: [bookStatusLabel(b.status), b.author].filter(Boolean).join('・'),
+      })),
     ];
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [tasks, projects, goals, habits, ideas, articles]);
+  }, [tasks, projects, goals, habits, ideas, articles, books]);
 }
 
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */
