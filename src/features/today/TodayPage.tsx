@@ -4,14 +4,16 @@ import { ChevronRight, Search } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatDuration, sessionsOn, totalSeconds } from '@/core/services/focus';
 import { useHabitDates } from '@/core/services/habits';
+import { upcomingMilestones } from '@/core/services/milestones';
 import { goalPercent } from '@/core/services/plan';
 import { addTask } from '@/core/services/tasks';
 import { todayHabits, todayTasks } from '@/core/services/today';
-import { useFocusSessions, useGoals, useHabits, useIdeas, useTasks } from '@/core/store';
+import { useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useTasks } from '@/core/store';
 import { isActive, useTimer } from '@/core/timer/timer';
 import type { Task } from '@/core/types';
 import { isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
 import { HabitDrawer } from '@/ui/habit/HabitDrawer';
+import { MilestoneList } from '@/ui/MilestoneList';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { SyncButton } from '@/ui/SyncButton';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
@@ -29,6 +31,7 @@ export function TodayPage() {
   const allHabits = useHabits((s) => s.items);
   const datesOf = useHabitDates();
   const inbox = useIdeas((s) => s.items.filter((i) => i.status === 'inbox').length);
+  const milestones = upcomingMilestones(useProjects((s) => s.items), today);
   const { openId, open, close } = useOpenItem();
 
   const { focus, week: later, done } = todayTasks(tasks, today);
@@ -84,6 +87,11 @@ export function TodayPage() {
             )}
           </Section>
           <FocusSummary today={today} />
+          {milestones.length > 0 && (
+            <Section title="近期里程碑" to="/projects" more="全部專案">
+              <MilestoneList milestones={milestones} />
+            </Section>
+          )}
           <WeekGoals week={week} tasks={tasks} />
           {inbox > 0 && (
             <Link to="/inbox" className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">

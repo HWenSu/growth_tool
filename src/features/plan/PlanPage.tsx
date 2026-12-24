@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router';
+import { milestonesInWeek } from '@/core/services/milestones';
 import { addWeekGoal, leftoverBefore, planTasks, unfinishedIn } from '@/core/services/plan';
 import { addTask, sortTasks } from '@/core/services/tasks';
-import { useGoals, useHabits, useTags, useTasks } from '@/core/store';
+import { useGoals, useHabits, useProjects, useTags, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
 import { describeWeek, formatWeekRange, shiftWeek, weekOf } from '@/core/utils/date';
 import { Button } from '@/ui/Button';
@@ -11,6 +12,7 @@ import { Drawer } from '@/ui/Drawer';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { HabitDrawer } from '@/ui/habit/HabitDrawer';
 import { HabitWeekList } from '@/ui/habit/HabitWeekList';
+import { MilestoneList } from '@/ui/MilestoneList';
 import { Progress } from '@/ui/Progress';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
@@ -48,6 +50,7 @@ export function PlanPage() {
   const habits = useHabits((s) => s.items)
     .filter((h) => !h.archived)
     .sort((a, b) => a.sortOrder - b.sortOrder);
+  const milestones = milestonesInWeek(useProjects((s) => s.items), week);
   const weekTasks = sortTasks(tasks.filter((t) => t.plannedWeek === week), 'manual');
   const open = weekTasks.filter((t) => t.status !== 'done');
   const done = weekTasks.filter((t) => t.status === 'done');
@@ -91,6 +94,13 @@ export function PlanPage() {
           <QuickAddForm label="新目標" variant="secondary" onAdd={(title) => addWeekGoal(title, week)} />
         </div>
       </section>
+
+      {milestones.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-lg font-semibold">里程碑</h2>
+          <MilestoneList milestones={milestones} />
+        </section>
+      )}
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">待辦</h2>

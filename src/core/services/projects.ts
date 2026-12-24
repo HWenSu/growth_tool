@@ -1,6 +1,6 @@
 import { useProjects } from '@/core/store';
 import type { Project, Task } from '@/core/types';
-import { nextSortOrder } from '@/core/utils/order';
+import { nextSortOrder, reorder } from '@/core/utils/order';
 
 /** 依照平常想看到的順序：進行中在前，已完成在後 */
 export const PROJECT_STATUSES: { value: Project['status']; label: string }[] = [
@@ -10,6 +10,19 @@ export const PROJECT_STATUSES: { value: Project['status']; label: string }[] = [
   { value: 'idea', label: '構想' },
   { value: 'done', label: '已完成' },
 ];
+
+/** 看板由左到右，依專案推進的順序 */
+export const BOARD_STATUSES = (['idea', 'planned', 'active', 'paused', 'done'] as const).map(
+  (value) => PROJECT_STATUSES.find((s) => s.value === value)!,
+);
+
+/** 在看板上移動：同時更新狀態與那一欄的順序。visibleIds 是該欄畫面上的新順序 */
+export const moveProject = (id: string, status: Project['status'], visibleIds: string[]) => {
+  const { items, updateMany } = useProjects.getState();
+  const patches = reorder(items, visibleIds);
+  const changed = items.find((p) => p.id === id)?.status !== status;
+  return updateMany(changed ? [{ id, patch: { status } }, ...patches] : patches);
+};
 
 export const projectStatusLabel = (status: Project['status']) =>
   PROJECT_STATUSES.find((s) => s.value === status)!.label;

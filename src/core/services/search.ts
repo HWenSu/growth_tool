@@ -51,7 +51,7 @@ export function useSearchItems(): SearchItem[] {
       })),
       ...projects.map((p): SearchItem => ({
         ...base(p), type: 'project', title: p.title, to: `/projects?open=${p.id}`,
-        body: p.milestones.map((m) => m.title).join('\n'), info: projectStatusLabel(p.status),
+        body: [...p.milestones.map((m) => m.title), htmlToText(p.noteHtml)].join('\n').trim(), info: projectStatusLabel(p.status),
       })),
       // 年、月目標還沒有頁面可以打開
       ...goals.filter((g) => g.period === 'week').map((g): SearchItem => ({

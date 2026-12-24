@@ -79,6 +79,7 @@ export const projectSchema = taggable.extend({
   milestones: z
     .array(z.object({ id, title: z.string(), dueDate: dateKey.nullable(), done: z.boolean() }))
     .default([]),
+  noteHtml: z.string().default(''),
   sortOrder,
 });
 

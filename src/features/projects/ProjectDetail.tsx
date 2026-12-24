@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useConvertedFrom } from '@/core/services/links';
 import { PROJECT_STATUSES } from '@/core/services/projects';
 import { addTask } from '@/core/services/tasks';
@@ -12,6 +12,10 @@ import { StartFocusButton } from '@/ui/StartFocusButton';
 import { TagField } from '@/ui/TagPicker';
 import { SubTasks } from '@/ui/task/SubTasks';
 import { showToast } from '@/ui/toast';
+import { Milestones } from './Milestones';
+
+// 編輯器檔案較大，打開專案時才載入
+const RichText = lazy(() => import('@/ui/RichText').then((m) => ({ default: m.RichText })));
 
 export function ProjectDetail({ project, onDone }: { project: Project; onDone: () => void }) {
   const [error, setError] = useState('');
@@ -50,7 +54,11 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
         {project.status !== 'done' && <StartFocusButton target={{ taskId: null, projectId: project.id }} />}
         <FocusTime by="projectId" id={project.id} />
       </div>
+      <Milestones items={project.milestones} onSave={(milestones) => update(project.id, { milestones })} />
       <SubTasks tasks={tasks} onAdd={(title) => addTask({ title, projectId: project.id })} />
+      <Suspense fallback={<div className="h-48 text-sm text-muted">備註載入中…</div>}>
+        <RichText label="備註" value={project.noteHtml} onSave={(noteHtml) => update(project.id, { noteHtml })} />
+      </Suspense>
       <TagField value={project.tagIds} onChange={(tagIds) => update(project.id, { tagIds }).catch(report)} />
       <LinkedItems title="來自" items={source} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
