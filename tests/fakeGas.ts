@@ -1,0 +1,105 @@
+import { readFileSync } from 'node:fs';
+
+/** 模擬 Google Apps Script 環境，直接執行 gas/Code.gs。只實作用得到的部分，並模仿會踩到的限制 */
+export function createFakeGas(path = 'gas/Code.gs') {
+  const props = new Map<string, string>();
+  let uuid = 0;
+  let sheetId = 100;
+
+  class Sheet {
+    cells: unknown[][] = [];
+    maxRows = 5;
+    id = ++sheetId;
+    readonly name: string;
+    constructor(name: string) {
+      this.name = name;
+    }
+    getSheetId = () => this.id;
+    getLastRow = () => this.cells.reduce((last, row, i) => (row?.some((c) => c !== '') ? i + 1 : last), 0);
+    getMaxRows = () => this.maxRows;
+    insertRowsAfter = (_after: number, count: number) => void (this.maxRows += count);
+    setFrozenRows = () => {};
+    protect = () => ({ setDescription: () => ({ setWarningOnly: () => {} }) });
+    getRange(row: number, col: number, rows: number, cols: number) {
+      if (row < 1 || rows < 1 || row + rows - 1 > this.maxRows || col + cols - 1 > 26) throw new Error('範圍超出工作表');
+      const range = {
+        getValues: () =>
+          Array.from({ length: rows }, (_, r) =>
+            Array.from({ length: cols }, (_, c) => this.cells[row - 1 + r]?.[col - 1 + c] ?? '')),
+        setValues: (values: unknown[][]) => {
+          if (values.length !== rows || values.some((v) => v.length !== cols)) throw new Error('資料大小與範圍不符');
+          values.forEach((v, r) => {
+            const target = (this.cells[row - 1 + r] ??= Array(26).fill(''));
+            v.forEach((cell, c) => {
+              if (typeof cell === 'string' && cell.length > 50_000) throw new Error('儲存格超過 50000 字');
+              target[col - 1 + c] = typeof cell === 'string' && cell.startsWith('=') ? '#ERROR!' : cell;
+            });
+          });
+          return range;
+        },
+        setNumberFormat: () => range,
+        setFontWeight: () => range,
+      };
+      return range;
+    }
+  }
+
+  const sheets: Sheet[] = [new Sheet('我的待辦')];
+  const file = {
+    getId: () => 'spreadsheet',
+    getSheets: () => sheets,
+    getSheetByName: (name: string) => sheets.find((s) => s.name === name) ?? null,
+    insertSheet: (name: string) => {
+      const sheet = new Sheet(name);
+      sheets.push(sheet);
+      return sheet;
+    },
+  };
+  const images = new Map<string, { type: string; bytes: number[] }>();
+  const folder = {
+    getId: () => 'folder',
+    isTrashed: () => false,
+    getFilesByName: (name: string) => {
+      const image = images.get(name);
+      return {
+        hasNext: () => !!image,
+        next: () => ({ getBlob: () => ({ getContentType: () => image!.type, getBytes: () => image!.bytes }) }),
+      };
+    },
+    createFile: (blob: { name: string; type: string; bytes: number[] }) => images.set(blob.name, blob),
+  };
+  const globals = {
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: (k: string) => props.get(k) ?? null,
+        setProperty: (k: string, v: string) => props.set(k, v),
+      }),
+    },
+    SpreadsheetApp: { getActiveSpreadsheet: () => file, openById: () => file, flush: () => {} },
+    LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
+    DriveApp: { createFolder: () => folder, getFolderById: () => folder },
+    Utilities: {
+      getUuid: () => `0000-${++uuid}`,
+      base64Decode: (s: string) => [...Buffer.from(s, 'base64')],
+      base64Encode: (b: number[]) => Buffer.from(b).toString('base64'),
+      newBlob: (bytes: number[], type: string, name: string) => ({ bytes, type, name }),
+    },
+    ContentService: {
+      MimeType: { JSON: 'json' },
+      createTextOutput: (text: string) => ({ text, setMimeType: () => ({ text }) }),
+    },
+    console: { log: () => {} },
+  };
+  const script = new Function(
+    ...Object.keys(globals),
+    `${readFileSync(path, 'utf8')}\nreturn { setup, changeKey, doPost };`,
+  )(...Object.values(globals)) as { setup(): void; changeKey(): void; doPost(e: object): { text: string } };
+
+  return {
+    ...script,
+    sheets,
+    images,
+    key: () => props.get('key')!,
+    post: (contents: string) => script.doPost({ postData: { contents } }).text,
+  };
+}

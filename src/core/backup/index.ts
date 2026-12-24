@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { deleteImages, readAllImages, writeImages } from '@/core/images';
 import { replaceCollections, serialize } from '@/core/repository/local';
 import { DataUnreadableError } from '@/core/repository/types';
+import { pauseSync } from '@/core/sync/config';
 import { COLLECTIONS, loadAll } from '@/core/store';
 import type { Attachment } from '@/core/types';
 import { base64ToBlob, blobToBase64 } from './base64';
@@ -83,6 +84,7 @@ export function parseBackup(text: string): Backup {
  * 用備份取代目前的全部資料。
  * 順序：自動備份現況 → 圖片 → 文字資料 → 清掉不再使用的圖片。
  * 前三步任何一步失敗，現有資料都維持原樣。
+ * 有連接同步時會先暫停，由使用者決定要合併還是覆蓋雲端。
  */
 export async function restoreBackup(backup: Backup): Promise<void> {
   await saveSnapshot(await createBackup());
@@ -91,6 +93,7 @@ export async function restoreBackup(backup: Backup): Promise<void> {
     Object.entries(backup.images).map(([ref, { type, base64 }]) => [ref, base64ToBlob(base64, type)]),
   );
 
+  pauseSync();
   replaceCollections(
     Object.fromEntries(
       COLLECTIONS.map(({ name }) => [

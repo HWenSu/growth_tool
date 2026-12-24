@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Ellipsis, Plus } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLoadErrors } from '@/core/store';
+import { useSync } from '@/core/sync/config';
 import { openCapture, QuickCapture } from '@/features/capture/QuickCapture';
 import { useShortcut } from '@/ui/keyboard';
 import { Toaster } from '@/ui/toast';
@@ -33,12 +34,25 @@ export function Layout() {
       <Sidebar />
       <main className="min-w-0 flex-1 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-10 md:py-10">
         <LoadErrors />
+        <SyncAlert />
         <Outlet />
       </main>
       <TimerStatus title={TITLES[pathname] ? `${TITLES[pathname]}｜成長 OS` : '成長 OS'} />
       <QuickCapture />
       <Toaster />
       <BottomNav pathname={pathname} />
+    </div>
+  );
+}
+
+/** 同步出問題時才出現；一時的網路不穩不會打擾 */
+function SyncAlert() {
+  const { error, needsAttention } = useSync();
+  if (!error || !needsAttention) return null;
+  return (
+    <div role="alert" className="mb-6 max-w-2xl rounded-lg border border-warning bg-surface p-4 text-sm">
+      <p>同步沒有完成，資料仍保留在這台裝置。{error}</p>
+      <Link to="/settings" className="mt-1 inline-flex min-h-11 items-center text-accent">前往設定</Link>
     </div>
   );
 }

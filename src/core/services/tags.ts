@@ -54,3 +54,29 @@ export function useTagUsage(): Map<string, number> {
     // lists 每次都是新陣列，因此展開比較內容
   }, lists);
 }
+
+/**
+ * 合併同名標籤，用在兩台裝置各自建立過相同標籤的情況。
+ * 固定保留 ID 較小的那個，所以每台裝置各自合併，結果也會相同。
+ */
+export async function mergeDuplicateTags(): Promise<void> {
+  const kept: Tag[] = [];
+  const replacement = new Map<string, string>();
+  for (const tag of [...useTags.getState().items].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const same = findTagByName(kept, tag.name);
+    if (same) replacement.set(tag.id, same.id);
+    else kept.push(tag);
+  }
+  if (replacement.size === 0) return;
+
+  for (const { store } of COLLECTIONS) {
+    const { items, updateMany } = store.getState();
+    const patches = items.flatMap((item) => {
+      const { tagIds } = item as { tagIds?: string[] };
+      if (!tagIds?.some((id) => replacement.has(id))) return [];
+      return [{ id: item.id, patch: { tagIds: [...new Set(tagIds.map((id) => replacement.get(id) ?? id))] } }];
+    });
+    if (patches.length > 0) await updateMany(patches);
+  }
+  for (const id of replacement.keys()) await useTags.getState().remove(id);
+}

@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
 import { purgeExpiredImages } from '@/core/images/purge';
 import { loadAll } from '@/core/store';
+import { startAutoSync } from '@/core/sync/engine';
 import '@/styles/index.css';
 
-void loadAll();
+void loadAll().then(startAutoSync);
 // 清理失敗不影響使用，下次啟動會再試
 purgeExpiredImages().catch(() => {});
 // 請瀏覽器不要在空間不足時自動清掉資料；不支援或被拒絕時照常使用

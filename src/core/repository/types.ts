@@ -9,6 +9,8 @@ export interface Repository<T extends BaseEntity> {
   list(options?: { includeDeleted?: boolean }): Promise<T[]>;
   /** 有相同 ID 就更新，沒有就新增 */
   upsertMany(items: T[]): Promise<void>;
+  /** 原樣寫入，不調整更新時間；只給同步使用 */
+  replaceMany(items: T[]): Promise<void>;
   /** 軟刪除 */
   remove(id: string): Promise<void>;
   /** 資料在別處被改動時通知（例如另一個分頁），回傳取消訂閱的函式 */

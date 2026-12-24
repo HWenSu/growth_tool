@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { ImagePlus, X } from 'lucide-react';
-import { attachImage, readImage } from '@/core/images';
+import { attachImage } from '@/core/images';
 import { useAttachments } from '@/core/store';
+import { loadImage } from '@/core/sync/images';
 import type { Attachment } from '@/core/types';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -100,7 +101,7 @@ function Viewer({ image, onClose }: { image: Attachment; onClose: () => void }) 
   );
 }
 
-/** 從 IndexedDB 讀出圖片並顯示 */
+/** 讀出圖片並顯示；這台裝置沒有時會從雲端下載 */
 function StoredImage({ image, className }: { image: Attachment; className: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
@@ -109,7 +110,7 @@ function StoredImage({ image, className }: { image: Attachment; className: strin
     if (image.storage === 'remote') return setSrc(image.ref);
     let url: string | undefined;
     let cancelled = false;
-    readImage(image.ref).then(
+    loadImage(image.ref).then(
       (blob) => {
         if (cancelled) return;
         if (!blob) return setMissing(true);

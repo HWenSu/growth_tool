@@ -27,6 +27,15 @@ export class LocalRepository<T extends BaseEntity> implements Repository<T> {
   async upsertMany(items: T[]): Promise<void> {
     // 每次都重新讀取再合併，才不會蓋掉另一個分頁剛存的資料
     const byId = new Map(this.read().map((item) => [item.id, item]));
+    for (const item of items) {
+      const updatedAt = laterThan(byId.get(item.id), item.updatedAt);
+      byId.set(item.id, this.schema.parse({ ...item, updatedAt }));
+    }
+    this.write([...byId.values()]);
+  }
+
+  async replaceMany(items: T[]): Promise<void> {
+    const byId = new Map(this.read().map((item) => [item.id, item]));
     for (const item of items) byId.set(item.id, this.schema.parse(item));
     this.write([...byId.values()]);
   }
@@ -34,7 +43,7 @@ export class LocalRepository<T extends BaseEntity> implements Repository<T> {
   async remove(id: string): Promise<void> {
     const now = new Date().toISOString();
     this.write(
-      this.read().map((item) => (item.id === id ? { ...item, deletedAt: now, updatedAt: now } : item)),
+      this.read().map((item) => (item.id === id ? { ...item, deletedAt: now, updatedAt: laterThan(item, now) } : item)),
     );
   }
 
@@ -61,6 +70,15 @@ export class LocalRepository<T extends BaseEntity> implements Repository<T> {
     setItem(this.key, serialize(items));
   }
 }
+
+/**
+ * 新版本的更新時間一定要比舊版本晚，同步時才不會被當成舊資料。
+ * 兩台裝置的時鐘可能差幾分鐘，所以不能只看現在時間。
+ */
+const laterThan = (previous: BaseEntity | undefined, updatedAt: string) =>
+  previous && previous.updatedAt >= updatedAt
+    ? new Date(Date.parse(previous.updatedAt) + 1).toISOString()
+    : updatedAt;
 
 /** 一種資料實際寫進 localStorage 的內容 */
 export const serialize = (items: unknown[]) => JSON.stringify({ version: FORMAT_VERSION, items });

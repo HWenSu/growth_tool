@@ -33,6 +33,8 @@ npm run build    # 型別檢查並產生正式版本
 | `src/core/store` | 畫面使用的資料 store，更換後端時改這裡 |
 | `src/core/images` | 圖片壓縮與 IndexedDB 儲存 |
 | `src/core/timer` | 蕃茄鐘計時核心 |
+| `src/core/sync` | 與 Google 試算表同步 |
+| `gas/Code.gs` | 貼到試算表 Apps Script 的同步服務 |
 | `src/core/backup` | JSON 匯出、匯入檢查與自動備份 |
 | `src/core/services` | 商業規則，例如標籤不可重名 |
 | `src/ui` | 共用元件：按鈕、抽屜、標籤、搜尋篩選列、提示 |
@@ -53,4 +55,10 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 10. 習慣
 - [x] 11. 今日頁與收尾
 
-Phase 1.5：Google Sheets（GAS）同步
+## Phase 1.5 進度
+
+- [x] 1. 同步核心：所有資料與圖片在多台裝置間同步
+- [ ] 2. 匯入既有的 Google Sheets 待辦
+
+設定步驟在程式的「設定 → 同步」。網址與金鑰只存在使用者的裝置，不要寫進程式碼。
+修改 `gas/Code.gs` 後，使用者需要重新貼上，並在「管理部署作業」選新版本。

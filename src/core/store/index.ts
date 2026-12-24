@@ -5,14 +5,19 @@ import type { Repository } from '@/core/repository/types';
 import * as t from '@/core/types';
 import { createCollection } from './createCollection';
 
-type LoadState = { items: t.BaseEntity[]; load: () => Promise<void>; error: Error | null };
+type LoadState = {
+  items: t.BaseEntity[];
+  load: () => Promise<void>;
+  error: Error | null;
+  updateMany(patches: { id: string; patch: object }[]): Promise<void>;
+};
 
 export interface CollectionInfo {
   name: string;
   /** 顯示給使用者看的名稱 */
   label: string;
   schema: z.ZodType<t.BaseEntity>;
-  repository: Pick<Repository<t.BaseEntity>, 'list'>;
+  repository: Pick<Repository<t.BaseEntity>, 'list' | 'replaceMany'>;
   store: Pick<StoreApi<LoadState>, 'getState' | 'getInitialState' | 'subscribe'>;
 }
 
