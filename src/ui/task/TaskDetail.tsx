@@ -2,8 +2,9 @@ import { lazy, Suspense, useState, type ClipboardEvent } from 'react';
 import { attachImage } from '@/core/images';
 import { useConvertedFrom } from '@/core/services/links';
 import { PRIORITIES, setTaskStatus, TASK_STATUSES } from '@/core/services/tasks';
-import { useProjects, useTasks } from '@/core/store';
+import { useGoals, useProjects, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
+import { describeWeek, shiftWeek, toWeekKey } from '@/core/utils/date';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
 import { LinkedItems } from '@/ui/LinkedItems';
@@ -20,6 +21,12 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
   const source = useConvertedFrom('task', task.id);
   // 已完成的專案不列出，除非這個待辦本來就屬於它
   const projects = useProjects((s) => s.items).filter((p) => p.status !== 'done' || p.id === task.projectId);
+  const thisWeek = toWeekKey();
+  const weeks = [...new Set([thisWeek, shiftWeek(thisWeek, 1), ...(task.plannedWeek ? [task.plannedWeek] : [])])].sort();
+  // 只列出所在那一週（未安排時是本週）仍在進行的目標，加上目前已選的
+  const goals = useGoals((s) => s.items).filter(
+    (g) => g.id === task.goalId || (g.status === 'active' && g.periodKey === (task.plannedWeek ?? thisWeek)),
+  );
   const { update, remove, restore } = useTasks.getState();
   const save = async (patch: Parameters<typeof update>[1]) => {
     try {
@@ -104,6 +111,28 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
           >
             <option value="">無</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+        </label>
+        <label className="block min-w-0 text-sm">
+          安排在
+          <select
+            value={task.plannedWeek ?? ''}
+            onChange={(e) => save({ plannedWeek: e.target.value || null })}
+            className={`mt-2 ${inputClass}`}
+          >
+            <option value="">尚未安排</option>
+            {weeks.map((w) => <option key={w} value={w}>{describeWeek(w)}</option>)}
+          </select>
+        </label>
+        <label className="block min-w-0 text-sm">
+          週目標
+          <select
+            value={goals.some((g) => g.id === task.goalId) ? task.goalId! : ''}
+            onChange={(e) => save({ goalId: e.target.value || null })}
+            className={`mt-2 ${inputClass}`}
+          >
+            <option value="">無</option>
+            {goals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
           </select>
         </label>
       </div>

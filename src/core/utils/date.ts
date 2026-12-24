@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { addDays, addWeeks, differenceInCalendarDays, format, parse, parseISO } from 'date-fns';
 
 /** 當地日期，例：2026-12-23。不可用 toISOString()，台灣早上 8 點前會變成前一天 */
 export const toDateKey = (date: Date = new Date()) => format(date, 'yyyy-MM-dd');
@@ -26,4 +26,24 @@ export function describeDue(dueDate: string, now: Date = new Date()): DueInfo {
   if (days === 0) return { label: '今天', state: 'today' };
   if (days === 1) return { label: '明天', state: 'later' };
   return { label: format(date, date.getFullYear() === now.getFullYear() ? 'M/d' : 'yyyy/M/d'), state: 'later' };
+}
+
+/** 該週的星期一 */
+export const weekStart = (weekKey: string) => parse(`${weekKey}-1`, "RRRR-'W'II-i", new Date());
+
+export const shiftWeek = (weekKey: string, weeks: number) => toWeekKey(addWeeks(weekStart(weekKey), weeks));
+
+/** 例：12/21 – 12/27 */
+export function formatWeekRange(weekKey: string): string {
+  const start = weekStart(weekKey);
+  return `${format(start, 'M/d')} – ${format(addDays(start, 6), 'M/d')}`;
+}
+
+/** 相對於現在的說法，例：本週、下週；較遠的週次回傳年份與週數 */
+export function describeWeek(weekKey: string, now: Date = new Date()): string {
+  const current = toWeekKey(now);
+  if (weekKey === current) return '本週';
+  if (weekKey === shiftWeek(current, 1)) return '下週';
+  if (weekKey === shiftWeek(current, -1)) return '上週';
+  return `${weekKey.slice(0, 4)} 年第 ${Number(weekKey.slice(6))} 週`;
 }

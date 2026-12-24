@@ -8,7 +8,7 @@ import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
-import { Progress } from './Progress';
+import { Progress } from '@/ui/Progress';
 import { ProjectDetail } from './ProjectDetail';
 
 const rank = (status: Project['status']) => PROJECT_STATUSES.findIndex((s) => s.value === status);

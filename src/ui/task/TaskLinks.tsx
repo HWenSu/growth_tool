@@ -3,7 +3,7 @@ import { ExternalLink, X } from 'lucide-react';
 import type { Task } from '@/core/types';
 import { toHttpUrl } from '@/core/utils/text';
 import { QuickAddForm } from '@/ui/QuickAddForm';
-import { InlineUndo } from './InlineUndo';
+import { InlineUndo } from '@/ui/InlineUndo';
 
 type TaskLink = Task['links'][number];
 

@@ -24,7 +24,7 @@ export function LinkedItems({ title, items }: { title: string; items: LinkedItem
           return (
             <li key={item.id}>
               {path ? (
-                <Link to={`${path}?open=${item.id}`} className={`${className} text-accent`}>{content}</Link>
+                <Link to={`${path}?open=${item.id}`} state={{ canGoBack: true }} className={`${className} text-accent`}>{content}</Link>
               ) : (
                 <div className={className}>{content}</div>
               )}

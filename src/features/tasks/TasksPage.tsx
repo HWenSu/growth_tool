@@ -4,13 +4,12 @@ import { useProjects, useTags, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
 import { toDateKey } from '@/core/utils/date';
 import { htmlToText } from '@/core/utils/text';
-import { Drawer } from '@/ui/Drawer';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { useOpenItem } from '@/ui/useOpenItem';
-import { TaskDetail } from './TaskDetail';
-import { TaskList } from './TaskList';
+import { TaskDrawer } from '@/ui/task/TaskDrawer';
+import { TaskList } from '@/ui/task/TaskList';
 
 type View = 'open' | 'today' | 'done';
 
@@ -27,7 +26,6 @@ export function TasksPage() {
   const [view, setView] = useState<View>('open');
   const [sort, setSort] = useState<TaskSort>('manual');
   const { openId, open, close } = useOpenItem();
-  const opened = tasks.find((t) => t.id === openId);
 
   const today = toDateKey();
   const views: Record<View, Task[]> = {
@@ -100,11 +98,7 @@ export function TasksPage() {
         </>
       )}
 
-      {opened && (
-        <Drawer title="待辦" onClose={close}>
-          <TaskDetail key={opened.id} task={opened} onDone={close} />
-        </Drawer>
-      )}
+      <TaskDrawer openId={openId} onClose={close} />
     </div>
   );
 }

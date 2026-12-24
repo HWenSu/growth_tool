@@ -8,7 +8,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { reorderTasks, setTaskDone, setTaskStatus } from '@/core/services/tasks';
-import { useAttachments, useProjects } from '@/core/store';
 import type { Task } from '@/core/types';
 import { showToast } from '@/ui/toast';
 import { TaskMeta } from './TaskMeta';
@@ -70,8 +69,6 @@ export function TaskList({ tasks, sortable, onOpen }: Props) {
 function TaskRow({ task, sortable, onOpen }: { task: Task; sortable: boolean; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: task.id });
-  const projectTitle = useProjects((s) => s.items.find((p) => p.id === task.projectId)?.title);
-  const imageCount = useAttachments((s) => s.items.filter((a) => a.ownerId === task.id).length);
   const done = task.status === 'done';
 
   const toggle = async () => {
@@ -112,7 +109,7 @@ function TaskRow({ task, sortable, onOpen }: { task: Task; sortable: boolean; on
       </label>
       <button type="button" onClick={onOpen} className="min-h-12 min-w-0 flex-1 py-3 pr-4 pl-1 text-left">
         <span className={`block break-words ${done ? 'text-muted line-through' : ''}`}>{task.title}</span>
-        <TaskMeta task={task} projectTitle={projectTitle} imageCount={imageCount} />
+        <TaskMeta task={task} />
       </button>
     </li>
   );

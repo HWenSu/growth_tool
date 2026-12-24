@@ -1,4 +1,5 @@
 import { Image, Link2, NotebookText } from 'lucide-react';
+import { useAttachments, useProjects } from '@/core/store';
 import type { Task } from '@/core/types';
 import { describeDue } from '@/core/utils/date';
 import { TagLabels } from '@/ui/TagLabels';
@@ -10,14 +11,10 @@ const PRIORITY = {
   low: { label: '低優先', className: '' },
 };
 
-interface Props {
-  task: Task;
-  projectTitle?: string;
-  imageCount: number;
-}
-
 /** 待辦標題下方的一行資訊，只顯示有填的項目 */
-export function TaskMeta({ task, projectTitle, imageCount }: Props) {
+export function TaskMeta({ task }: { task: Task }) {
+  const projectTitle = useProjects((s) => s.items.find((p) => p.id === task.projectId)?.title);
+  const imageCount = useAttachments((s) => s.items.filter((a) => a.ownerId === task.id).length);
   // 完成後就不再用顏色催促
   const due = task.dueDate ? describeDue(task.dueDate) : null;
   const open = task.status !== 'done';

@@ -5,7 +5,7 @@ import { useAttachments } from '@/core/store';
 import type { Attachment } from '@/core/types';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
-import { InlineUndo } from './InlineUndo';
+import { InlineUndo } from '@/ui/InlineUndo';
 
 export function TaskImages({ taskId }: { taskId: string }) {
   const images = useAttachments((s) => s.items).filter((a) => a.ownerId === taskId);
