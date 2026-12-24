@@ -14,6 +14,7 @@ import { showToast } from '@/ui/toast';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { useOpenItem } from '@/ui/useOpenItem';
 import { CellInput } from './CellInput';
+import { PasteImport } from './PasteImport';
 import { TableSettings } from './TableSettings';
 
 const PAGE = 100;
@@ -26,6 +27,8 @@ export function TableView({ table }: { table: Table }) {
   const navigate = useNavigate();
   const { openId, open, close } = useOpenItem();
   const [settings, setSettings] = useState(false);
+  /** 整批貼上的內容；null 代表沒有打開 */
+  const [pasting, setPasting] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CellFilter | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -100,11 +103,20 @@ export function TableView({ table }: { table: Table }) {
       )}
 
       {rows.length === 0 ? (
-        <p className="mt-6 text-muted">還沒有內容。先用「設定欄位」決定要記哪些資訊，再新增第一列。</p>
+        <p className="mt-6 text-muted">還沒有內容。先用「設定欄位」決定要記哪些資訊，或直接從試算表貼上。</p>
       ) : shown.length === 0 ? (
         <p className="mt-6 text-muted">沒有符合的內容。</p>
       ) : wide ? (
-        <div ref={grid} className="relative mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
+        <div
+          ref={grid}
+          // 直接在格子裡貼上多欄內容時，改用整批貼上，不會全部擠進一格
+          onPaste={(e) => {
+            const text = e.clipboardData.getData('text/plain');
+            if (!text.includes('\t')) return;
+            e.preventDefault();
+            setPasting(text);
+          }}
+          className="relative mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full border-collapse">
             <thead>
               <tr>
@@ -162,11 +174,17 @@ export function TableView({ table }: { table: Table }) {
           再顯示 {Math.min(PAGE, shown.length - limit)} 列，共 {shown.length} 列
         </button>
       )}
-      <Button variant={rows.length === 0 ? 'primary' : 'secondary'} className="mt-4 block" onClick={() => void add()}>
-        新增一列
-      </Button>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button variant={rows.length === 0 ? 'primary' : 'secondary'} onClick={() => void add()}>新增一列</Button>
+        <Button onClick={() => setPasting('')}>從試算表貼上</Button>
+      </div>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
+      {pasting !== null && (
+        <Drawer title="從試算表貼上" onClose={() => setPasting(null)}>
+          <PasteImport table={table} isEmpty={rows.length === 0} initialText={pasting} onDone={() => setPasting(null)} />
+        </Drawer>
+      )}
       {settings && (
         <Drawer title="設定欄位" onClose={() => setSettings(false)}>
           <TableSettings table={table} onDelete={removeTable} />

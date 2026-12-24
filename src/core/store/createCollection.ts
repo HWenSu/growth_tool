@@ -19,10 +19,13 @@ export interface CollectionState<T extends BaseEntity, Input> {
    * 通常不需要指定 id；同一件事可能被多個分頁重複寫入時才指定，相同 id 只會有一筆。
    */
   add: (input: DistributiveOmit<Input, Managed>, id?: string) => Promise<T>;
+  /** 一次新增多筆，只寫入一次 */
+  addMany: (inputs: DistributiveOmit<Input, Managed>[]) => Promise<T[]>;
   update: (id: string, patch: Partial<DistributiveOmit<T, Managed>>) => Promise<void>;
   /** 一次更新多筆，例如拖曳排序 */
   updateMany: (patches: { id: string; patch: Partial<DistributiveOmit<T, Managed>> }[]) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  removeMany: (ids: string[]) => Promise<void>;
   /** 復原剛刪除的資料 */
   restore: (id: string) => Promise<void>;
 }
@@ -83,6 +86,23 @@ export function createCollection<T extends BaseEntity, Input>(
         });
         await save([...get().items.filter((x) => x.id !== id), item], () => repository.upsertMany([item]));
         return item;
+      },
+      addMany: async (inputs) => {
+        const now = new Date().toISOString();
+        const added = inputs.map((input) =>
+          schema.parse({ ...input, id: newId(idPrefix), createdAt: now, updatedAt: now, deletedAt: null }),
+        );
+        await save([...get().items, ...added], () => repository.upsertMany(added));
+        return added;
+      },
+      removeMany: async (ids) => {
+        const now = new Date().toISOString();
+        const targets = new Set(ids);
+        const removed = get().items.filter((item) => targets.has(item.id));
+        await save(
+          get().items.filter((item) => !targets.has(item.id)),
+          () => repository.upsertMany(removed.map((item) => ({ ...item, deletedAt: now, updatedAt: now }))),
+        );
       },
       remove: (id) =>
         save(get().items.filter((item) => item.id !== id), () => repository.remove(id)),
