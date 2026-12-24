@@ -1,10 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { create } from 'zustand';
 import { captureIdea } from '@/core/services/ideas';
 import { Button, inputClass } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
-import { isComposing } from '@/ui/keyboard';
+import { isComposing, useShortcut } from '@/ui/keyboard';
 import { showToast } from '@/ui/toast';
 
 const useCapture = create(() => ({ open: false }));
@@ -29,27 +29,9 @@ const writeDraft = (text: string) => {
   }
 };
 
-/** 在任何頁面按 C 開啟；正在打字或已有對話框時不觸發 */
-function useShortcut() {
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // 注音輸入法下 key 會是「ㄏ」，所以也檢查實體按鍵
-      if (e.key.toLowerCase() !== 'c' && e.code !== 'KeyC') return;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      const target = e.target as HTMLElement;
-      if (target.isContentEditable || target.closest?.('input, textarea, select')) return;
-      if (document.querySelector('dialog[open]')) return;
-      e.preventDefault();
-      openCapture();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-}
-
 /** 放在版型裡一次即可 */
 export function QuickCapture() {
-  useShortcut();
+  useShortcut('c', 'KeyC', openCapture);
   const open = useCapture((s) => s.open);
   return open ? <CaptureDialog /> : null;
 }

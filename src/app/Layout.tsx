@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { Ellipsis, Plus } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLoadErrors } from '@/core/store';
 import { openCapture, QuickCapture } from '@/features/capture/QuickCapture';
+import { useShortcut } from '@/ui/keyboard';
 import { Toaster } from '@/ui/toast';
 import { FocusLabel, TimerStatus } from './TimerStatus';
 import { InboxCount } from './InboxCount';
@@ -15,6 +16,12 @@ const TITLES: Record<string, string> = Object.fromEntries(
 /** 整體版型：768px 以上是側邊欄，以下是底部導覽 */
 export function Layout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  useShortcut('/', 'Slash', () => {
+    void navigate('/search');
+    // 已經在搜尋頁時，直接回到輸入框
+    document.querySelector<HTMLInputElement>('main [role=search] input')?.focus();
+  });
 
   useEffect(() => {
     // 大括號不能省：新版瀏覽器的 scrollTo 會回傳 Promise，React 會誤認為清理函式
@@ -97,6 +104,9 @@ function SidebarLink({ item }: { item: NavItem }) {
       <item.icon size={18} aria-hidden className="shrink-0" />
       <span className="flex-1">{item.path === '/focus' ? <FocusLabel label={item.label} /> : item.label}</span>
       {item.path === '/inbox' && <InboxCount />}
+      {item.path === '/search' && (
+        <kbd aria-hidden className="rounded border border-line-strong px-1.5 font-sans text-xs text-muted">/</kbd>
+      )}
     </NavLink>
   );
 }

@@ -1,0 +1,91 @@
+import { useMemo } from 'react';
+import { useGoals, useHabits, useIdeas, useProjects, useTags, useTasks } from '@/core/store';
+import { describeWeek } from '@/core/utils/date';
+import { matchesQuery, matchesTags } from '@/core/utils/search';
+import { htmlToText } from '@/core/utils/text';
+import { describeFrequency } from './habits';
+import { firstLine } from './links';
+import { projectStatusLabel } from './projects';
+
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea';
+
+export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
+  { value: 'task', label: '待辦' },
+  { value: 'project', label: '專案' },
+  { value: 'goal', label: '目標' },
+  { value: 'habit', label: '習慣' },
+  { value: 'idea', label: '靈感' },
+];
+
+export interface SearchItem {
+  type: SearchType;
+  id: string;
+  title: string;
+  /** 標題以外也能搜尋的內容 */
+  body: string;
+  /** 顯示在標題下方的補充，例如狀態 */
+  info: string;
+  tagIds: string[];
+  updatedAt: string;
+  /** 打開這一筆的網址 */
+  to: string;
+}
+
+const IDEA_INFO = { inbox: '收件匣', kept: '', converted: '已轉換', archived: '已封存' };
+
+/** 所有模組的可搜尋內容。之後新增模組時，在這裡加一段即可 */
+export function useSearchItems(): SearchItem[] {
+  const tasks = useTasks((s) => s.items);
+  const projects = useProjects((s) => s.items);
+  const goals = useGoals((s) => s.items);
+  const habits = useHabits((s) => s.items);
+  const ideas = useIdeas((s) => s.items);
+
+  return useMemo(() => {
+    const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
+    const items: SearchItem[] = [
+      ...tasks.map((t): SearchItem => ({
+        ...base(t), type: 'task', title: t.title, to: `/tasks?open=${t.id}`,
+        body: [htmlToText(t.noteHtml), ...t.links.map((l) => `${l.title} ${l.url}`)].join('\n').trim(),
+        info: t.status === 'done' ? '已完成' : '',
+      })),
+      ...projects.map((p): SearchItem => ({
+        ...base(p), type: 'project', title: p.title, to: `/projects?open=${p.id}`,
+        body: p.milestones.map((m) => m.title).join('\n'), info: projectStatusLabel(p.status),
+      })),
+      // 年、月目標還沒有頁面可以打開
+      ...goals.filter((g) => g.period === 'week').map((g): SearchItem => ({
+        ...base(g), type: 'goal', title: g.title, to: `/plan?week=${g.periodKey}&open=${g.id}`,
+        body: g.keyResults.map((k) => k.title).join('\n'), info: describeWeek(g.periodKey),
+      })),
+      ...habits.map((h): SearchItem => ({
+        ...base(h), type: 'habit', title: h.title, to: `/habits?open=${h.id}`,
+        body: '', info: h.archived ? '已封存' : describeFrequency(h.frequency),
+      })),
+      ...ideas.map((i): SearchItem => {
+        const title = firstLine(i.content);
+        return {
+          ...base(i), type: 'idea', title, to: `${i.status === 'inbox' ? '/inbox' : '/ideas'}?open=${i.id}`,
+          body: i.content.trim().slice(title.length).trim(), info: IDEA_INFO[i.status],
+        };
+      }),
+    ];
+    return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, [tasks, projects, goals, habits, ideas]);
+}
+
+/** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */
+export function useSearch(items: SearchItem[], query: string, tagIds: string[]): SearchItem[] {
+  const tags = useTags((s) => s.items);
+  return useMemo(() => {
+    const names = new Map(tags.map((t) => [t.id, t.name]));
+    const found = items.filter(
+      (i) =>
+        matchesTags(i.tagIds, tagIds) &&
+        matchesQuery([i.title, i.body, ...i.tagIds.map((id) => names.get(id) ?? '')].join('\n'), query),
+    );
+    if (!query.trim()) return found;
+    const inTitle = found.filter((i) => matchesQuery(i.title, query));
+    return [...inTitle, ...found.filter((i) => !inTitle.includes(i))];
+  }, [items, query, tagIds, tags]);
+}

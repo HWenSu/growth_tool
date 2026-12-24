@@ -5,8 +5,10 @@ import { HabitsPage } from '@/features/habits/HabitsPage';
 import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
+import { SearchPage } from '@/features/search/SearchPage';
 import { TagsPage } from '@/features/tags/TagsPage';
 import { TasksPage } from '@/features/tasks/TasksPage';
+import { TodayPage } from '@/features/today/TodayPage';
 import { Layout } from './Layout';
 import { ALL_ITEMS } from './nav';
 import { ComingPage, MorePage, NotFoundPage, SettingsPage } from './pages';
@@ -14,6 +16,8 @@ import { StyleGuide } from './StyleGuide';
 
 /** 已完成的頁面。做好一個模組就在這裡加一行，其餘會自動顯示「尚未開放」 */
 const READY: Record<string, ReactElement> = {
+  '/': <TodayPage />,
+  '/search': <SearchPage />,
   '/inbox': <InboxPage />,
   '/ideas': <IdeasPage />,
   '/plan': <PlanPage />,
