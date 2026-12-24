@@ -333,6 +333,19 @@ describe('設定頁', () => {
     await screen.findByText(/^上次同步/);
   });
 
+  it('沒連線的裝置會提示，點了前往設定；連線後改顯示同步時間', async () => {
+    window.location.hash = '#/tasks';
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: '尚未連接同步' }));
+    await screen.findByRole('button', { name: '連線並同步' });
+    cleanup();
+    await join();
+    window.location.hash = '#/';
+    render(<App />);
+    expect(screen.queryByRole('link', { name: '尚未連接同步' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^已同步/ })).toBeTruthy();
+  });
+
   it('第二台只要貼連線碼', async () => {
     open();
     const code = toConnectCode({ url: URL_, key: gas.key(), paused: false });
