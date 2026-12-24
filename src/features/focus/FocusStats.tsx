@@ -2,8 +2,9 @@ import { format } from 'date-fns';
 import { X } from 'lucide-react';
 import { byProject, formatDuration, sessionsOn, totalSeconds, weekByDay } from '@/core/services/focus';
 import { useFocusSessions, useProjects, useTasks } from '@/core/store';
-import { toDateKey, toWeekKey } from '@/core/utils/date';
+import { weekOf } from '@/core/utils/date';
 import { showToast } from '@/ui/toast';
+import { useToday } from '@/ui/useToday';
 import { WeekChart } from './WeekChart';
 
 export function FocusStats() {
@@ -11,13 +12,13 @@ export function FocusStats() {
   const projects = useProjects((s) => s.items);
   const tasks = useTasks((s) => s.items);
   const { remove, restore } = useFocusSessions.getState();
-  const today = toDateKey();
+  const today = useToday();
 
   if (sessions.length === 0) {
     return <p className="mt-8 text-muted">完成第一輪專注後，這裡會開始累計時數。</p>;
   }
 
-  const days = weekByDay(sessions, toWeekKey());
+  const days = weekByDay(sessions, weekOf(today));
   const weekSessions = days.flatMap((d) => sessionsOn(sessions, d.date));
   const todaySessions = sessionsOn(sessions, today).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const projectTotals = byProject(weekSessions);

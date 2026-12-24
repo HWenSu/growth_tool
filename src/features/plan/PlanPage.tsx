@@ -3,12 +3,14 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { addWeekGoal, leftoverBefore, planTasks, unfinishedIn } from '@/core/services/plan';
 import { addTask, sortTasks } from '@/core/services/tasks';
-import { useGoals, useTags, useTasks } from '@/core/store';
+import { useGoals, useHabits, useTags, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
-import { describeWeek, formatWeekRange, shiftWeek, toWeekKey } from '@/core/utils/date';
+import { describeWeek, formatWeekRange, shiftWeek, weekOf } from '@/core/utils/date';
 import { Button } from '@/ui/Button';
 import { Drawer } from '@/ui/Drawer';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
+import { HabitDrawer } from '@/ui/habit/HabitDrawer';
+import { HabitWeekList } from '@/ui/habit/HabitWeekList';
 import { Progress } from '@/ui/Progress';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
@@ -16,6 +18,7 @@ import { TaskList } from '@/ui/task/TaskList';
 import { TaskMeta } from '@/ui/task/TaskMeta';
 import { showToast } from '@/ui/toast';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useToday } from '@/ui/useToday';
 import { GoalDetail } from './GoalDetail';
 import { GoalRow } from './GoalRow';
 
@@ -32,7 +35,7 @@ async function move(tasks: Task[], week: string | null, message: string) {
 
 export function PlanPage() {
   const [params, setParams] = useSearchParams();
-  const current = toWeekKey();
+  const current = weekOf(useToday());
   const requested = params.get('week') ?? '';
   const week = WEEK.test(requested) ? requested : current;
   const goTo = (next: string) => setParams(next === current ? {} : { week: next }, { replace: true });
@@ -41,6 +44,9 @@ export function PlanPage() {
   const tasks = useTasks((s) => s.items);
   const weekGoals = goals
     .filter((g) => g.period === 'week' && g.periodKey === week)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const habits = useHabits((s) => s.items)
+    .filter((h) => !h.archived)
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const weekTasks = sortTasks(tasks.filter((t) => t.plannedWeek === week), 'manual');
   const open = weekTasks.filter((t) => t.status !== 'done');
@@ -114,9 +120,17 @@ export function PlanPage() {
         )}
       </section>
 
+      {habits.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-lg font-semibold">習慣</h2>
+          <HabitWeekList habits={habits} week={week} onOpen={openItem} />
+        </section>
+      )}
+
       <Backlog week={week} tasks={tasks} onOpen={openItem} />
 
       <TaskDrawer openId={openId} onClose={close} />
+      <HabitDrawer openId={openId} onClose={close} />
       {openedGoal && (
         <Drawer title="週目標" onClose={close}>
           <GoalDetail key={openedGoal.id} goal={openedGoal} onDone={close} />

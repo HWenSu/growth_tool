@@ -1,4 +1,4 @@
-import { addDays, addWeeks, differenceInCalendarDays, format, parse, parseISO } from 'date-fns';
+import { addDays, addWeeks, differenceInCalendarDays, format, getISODay, parse, parseISO } from 'date-fns';
 
 /** 當地日期，例：2026-12-23。不可用 toISOString()，台灣早上 8 點前會變成前一天 */
 export const toDateKey = (date: Date = new Date()) => format(date, 'yyyy-MM-dd');
@@ -47,3 +47,16 @@ export function describeWeek(weekKey: string, now: Date = new Date()): string {
   if (weekKey === shiftWeek(current, -1)) return '上週';
   return `${weekKey.slice(0, 4)} 年第 ${Number(weekKey.slice(6))} 週`;
 }
+
+/** 1 = 週一 … 7 = 週日 */
+export const isoWeekday = (dateKey: string) => getISODay(parseISO(dateKey));
+
+export const shiftDay = (dateKey: string, days: number) => toDateKey(addDays(parseISO(dateKey), days));
+
+export const weekOf = (dateKey: string) => toWeekKey(parseISO(dateKey));
+
+/** 一週七天的日期，從週一開始 */
+export const weekDates = (weekKey: string) =>
+  Array.from({ length: 7 }, (_, i) => toDateKey(addDays(weekStart(weekKey), i)));
+
+export const WEEKDAY_NAMES = ['一', '二', '三', '四', '五', '六', '日'];

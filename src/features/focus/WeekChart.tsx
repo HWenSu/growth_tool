@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { formatDuration } from '@/core/services/focus';
-
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
+import { WEEKDAY_NAMES as WEEKDAYS } from '@/core/utils/date';
 
 interface Props {
   days: { date: string; seconds: number }[];

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { addTask, sortTasks, type TaskSort } from '@/core/services/tasks';
 import { useProjects, useTags, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
-import { toDateKey } from '@/core/utils/date';
 import { htmlToText } from '@/core/utils/text';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useToday } from '@/ui/useToday';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
 import { TaskList } from '@/ui/task/TaskList';
 
@@ -27,7 +27,7 @@ export function TasksPage() {
   const [sort, setSort] = useState<TaskSort>('manual');
   const { openId, open, close } = useOpenItem();
 
-  const today = toDateKey();
+  const today = useToday();
   const views: Record<View, Task[]> = {
     open: tasks.filter((t) => t.status !== 'done'),
     today: tasks.filter((t) => t.status !== 'done' && t.dueDate !== null && t.dueDate <= today),
