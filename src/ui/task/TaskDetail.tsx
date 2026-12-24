@@ -8,12 +8,12 @@ import { describeWeek, shiftWeek, toWeekKey } from '@/core/utils/date';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
 import { FocusTime } from '@/ui/FocusTime';
+import { LinkList } from '@/ui/LinkList';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { StartFocusButton } from '@/ui/StartFocusButton';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 import { TaskImages } from './TaskImages';
-import { TaskLinks } from './TaskLinks';
 
 // 編輯器檔案較大，打開待辦時才載入
 const RichText = lazy(() => import('@/ui/RichText').then((m) => ({ default: m.RichText })));
@@ -149,7 +149,7 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
       <Suspense fallback={<div className="h-48 text-sm text-muted">備註載入中…</div>}>
         <RichText label="備註" value={task.noteHtml} onSave={(noteHtml) => update(task.id, { noteHtml })} />
       </Suspense>
-      <TaskLinks links={task.links} onSave={(links) => update(task.id, { links })} />
+      <LinkList title="參考連結" links={task.links} onSave={(links) => update(task.id, { links })} />
       <TaskImages taskId={task.id} />
       <TagField value={task.tagIds} onChange={(tagIds) => save({ tagIds })} />
       <LinkedItems title="來自" items={source} />

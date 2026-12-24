@@ -1,15 +1,16 @@
 import { useMemo } from 'react';
-import { useArticles, useBooks, useGoals, useHabits, useIdeas, useProjects, useTags, useTasks } from '@/core/store';
+import { useArticles, useBooks, useCourses, useGoals, useHabits, useIdeas, useProjects, useTags, useTasks } from '@/core/store';
 import { describeWeek } from '@/core/utils/date';
 import { matchesQuery, matchesTags } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
 import { bookStatusLabel } from './books';
+import { courseStatusLabel } from './courses';
 import { describeFrequency } from './habits';
 import { firstLine } from './links';
 import { projectStatusLabel } from './projects';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book';
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
@@ -19,6 +20,7 @@ export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'idea', label: '靈感' },
   { value: 'article', label: '文章' },
   { value: 'book', label: '閱讀' },
+  { value: 'course', label: '課程' },
 ];
 
 export interface SearchItem {
@@ -46,6 +48,7 @@ export function useSearchItems(): SearchItem[] {
   const ideas = useIdeas((s) => s.items);
   const articles = useArticles((s) => s.items);
   const books = useBooks((s) => s.items);
+  const courses = useCourses((s) => s.items);
 
   return useMemo(() => {
     const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
@@ -85,9 +88,15 @@ export function useSearchItems(): SearchItem[] {
         body: [...b.excerpts.map((x) => x.text), htmlToText(b.noteHtml), b.author].filter(Boolean).join('\n'),
         info: [bookStatusLabel(b.status), b.author].filter(Boolean).join('・'),
       })),
+      ...courses.map((c): SearchItem => ({
+        ...base(c), type: 'course', title: c.title, to: `/courses?open=${c.id}`,
+        body: [htmlToText(c.noteHtml), ...c.chapters.map((x) => x.title), ...c.links.map((l) => l.title || urlName(l.url)), urlName(c.url)]
+          .filter(Boolean).join('\n'),
+        info: [courseStatusLabel(c.status), siteName(c.url)].filter(Boolean).join('・'),
+      })),
     ];
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [tasks, projects, goals, habits, ideas, articles, books]);
+  }, [tasks, projects, goals, habits, ideas, articles, books, courses]);
 }
 
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */

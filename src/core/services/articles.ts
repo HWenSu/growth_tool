@@ -40,8 +40,10 @@ export function parseArticleInput(text: string) {
 
 const compareKey = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/#.*$/, '').replace(/\/$/, '');
 
+export const sameUrl = (a: string, b: string) => compareKey(a) === compareKey(b);
+
 export const findArticleByUrl = (articles: Article[], url: string) =>
-  articles.find((a) => a.url && compareKey(a.url) === compareKey(url));
+  articles.find((a) => a.url && sameUrl(a.url, url));
 
 export async function addArticle(input: { url: string; title: string; tagIds?: string[]; noteHtml?: string }): Promise<Article> {
   const existing = findArticleByUrl(useArticles.getState().items, input.url);

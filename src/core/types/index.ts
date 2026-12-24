@@ -159,6 +159,17 @@ export const bookSchema = taggable.extend({
   noteHtml: z.string().default(''),
 });
 
+export const courseSchema = taggable.extend({
+  title: z.string().min(1),
+  url: z.string().default(''),
+  /** 想學、在學、學完 */
+  status: z.enum(['want', 'learning', 'done']).default('want'),
+  chapters: z.array(z.object({ id, title: z.string(), done: z.boolean() })).default([]),
+  /** 放在別處的學習筆記，例如 Notion 或 Figma */
+  links: z.array(z.object({ title: z.string(), url: z.string() })).default([]),
+  noteHtml: z.string().default(''),
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -173,3 +184,4 @@ export type HabitLog = z.infer<typeof habitLogSchema>;
 export type Idea = z.infer<typeof ideaSchema>;
 export type Article = z.infer<typeof articleSchema>;
 export type Book = z.infer<typeof bookSchema>;
+export type Course = z.infer<typeof courseSchema>;

@@ -1,18 +1,26 @@
 import { useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
-import type { Task } from '@/core/types';
 import { toHttpUrl, urlName } from '@/core/utils/text';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { InlineUndo } from '@/ui/InlineUndo';
 
-type TaskLink = Task['links'][number];
+interface LinkItem {
+  title: string;
+  url: string;
+}
 
-const displayName = ({ title, url }: TaskLink) => title || urlName(url);
+interface Props {
+  title: string;
+  links: LinkItem[];
+  onSave: (links: LinkItem[]) => Promise<void>;
+}
 
-export function TaskLinks({ links, onSave }: { links: TaskLink[]; onSave: (links: TaskLink[]) => Promise<void> }) {
-  const [removed, setRemoved] = useState<{ link: TaskLink; index: number } | null>(null);
+const displayName = ({ title, url }: LinkItem) => title || urlName(url);
+
+export function LinkList({ title, links, onSave }: Props) {
+  const [removed, setRemoved] = useState<{ link: LinkItem; index: number } | null>(null);
   const [error, setError] = useState('');
-  const save = (next: TaskLink[]) => onSave(next).then(() => setError(''), (e: Error) => setError(e.message));
+  const save = (next: LinkItem[]) => onSave(next).then(() => setError(''), (e: Error) => setError(e.message));
 
   const add = async (text: string) => {
     // 支援「名稱 網址」一起貼上
@@ -25,7 +33,7 @@ export function TaskLinks({ links, onSave }: { links: TaskLink[]; onSave: (links
 
   return (
     <section>
-      <h3 className="text-sm">參考連結</h3>
+      <h3 className="text-sm">{title}</h3>
       {links.length > 0 && (
         <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
           {links.map((link, index) => {
