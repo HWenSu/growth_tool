@@ -36,7 +36,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 3. 資料層
 - [x] 4. JSON 備份
 - [x] 5. 共用元件
-- [ ] 6. Quick Capture 與精簡版專案
+- [x] 6. Quick Capture 與精簡版專案
 - [ ] 7. 待辦
 - [ ] 8. 週計畫
 - [ ] 9. 蕃茄鐘

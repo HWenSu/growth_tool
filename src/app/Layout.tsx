@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis, Plus } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useLoadErrors } from '@/core/store';
+import { openCapture, QuickCapture } from '@/features/capture/QuickCapture';
 import { Toaster } from '@/ui/toast';
-import { ALL_ITEMS, CAPTURE, NAV, TAB_PATHS, TABS, type NavItem } from './nav';
+import { InboxCount } from './InboxCount';
+import { ALL_ITEMS, NAV, TAB_PATHS, TABS, type NavItem } from './nav';
 
 const TITLES: Record<string, string> = Object.fromEntries(
-  [...ALL_ITEMS, CAPTURE].map((i) => [i.path, i.label]),
+  ALL_ITEMS.map((i) => [i.path, i.label]),
 );
 
 /** 整體版型：768px 以上是側邊欄，以下是底部導覽 */
@@ -26,6 +28,7 @@ export function Layout() {
         <LoadErrors />
         <Outlet />
       </main>
+      <QuickCapture />
       <Toaster />
       <BottomNav pathname={pathname} />
     </div>
@@ -49,13 +52,16 @@ function Sidebar() {
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface md:flex">
       <div className="p-4">
         <p className="px-2 font-semibold">成長 OS</p>
-        <Link
-          to={CAPTURE.path}
-          className="mt-4 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent font-medium text-on-accent hover:opacity-90"
+        <button
+          type="button"
+          onClick={openCapture}
+          aria-keyshortcuts="c"
+          className="mt-4 w-full flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent font-medium text-on-accent hover:opacity-90"
         >
-          <CAPTURE.icon size={18} aria-hidden />
-          {CAPTURE.label}
-        </Link>
+          <Plus size={18} aria-hidden />
+          快速記錄
+          <kbd aria-hidden className="rounded border border-current px-1.5 font-sans text-xs opacity-70">C</kbd>
+        </button>
       </div>
       <nav aria-label="主選單" className="flex-1 overflow-y-auto px-4 pb-4">
         {NAV.map((group, i) => (
@@ -88,7 +94,8 @@ function SidebarLink({ item }: { item: NavItem }) {
       }
     >
       <item.icon size={18} aria-hidden className="shrink-0" />
-      {item.label}
+      <span className="flex-1">{item.label}</span>
+      {item.path === '/inbox' && <InboxCount />}
     </NavLink>
   );
 }
@@ -117,11 +124,11 @@ function BottomNav({ pathname }: { pathname: string }) {
       className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {TABS.left.map(tab)}
-      <Link to={CAPTURE.path} aria-label={CAPTURE.label} className="flex h-16 items-center justify-center">
+      <button type="button" onClick={openCapture} aria-label="快速記錄" className="flex h-16 items-center justify-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-accent text-on-accent">
-          <CAPTURE.icon size={24} aria-hidden />
+          <Plus size={24} aria-hidden />
         </span>
-      </Link>
+      </button>
       {TABS.right.map(tab)}
       <Link to="/more" aria-current={pathname === '/more' ? 'page' : undefined} className={tabClass(inMore)}>
         <Ellipsis size={22} aria-hidden />

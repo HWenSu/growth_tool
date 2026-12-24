@@ -1,13 +1,18 @@
 import type { ReactElement } from 'react';
 import { HashRouter, Route, Routes } from 'react-router';
+import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
+import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { TagsPage } from '@/features/tags/TagsPage';
 import { Layout } from './Layout';
-import { ALL_ITEMS, CAPTURE } from './nav';
+import { ALL_ITEMS } from './nav';
 import { ComingPage, MorePage, NotFoundPage, SettingsPage } from './pages';
 import { StyleGuide } from './StyleGuide';
 
 /** 已完成的頁面。做好一個模組就在這裡加一行，其餘會自動顯示「尚未開放」 */
 const READY: Record<string, ReactElement> = {
+  '/inbox': <InboxPage />,
+  '/ideas': <IdeasPage />,
+  '/projects': <ProjectsPage />,
   '/tags': <TagsPage />,
   '/settings': <SettingsPage />,
 };
@@ -18,7 +23,7 @@ export function App() {
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          {[...ALL_ITEMS, CAPTURE].map((item) => (
+          {ALL_ITEMS.map((item) => (
             <Route key={item.path} path={item.path} element={READY[item.path] ?? <ComingPage item={item} />} />
           ))}
           <Route path="/more" element={<MorePage />} />

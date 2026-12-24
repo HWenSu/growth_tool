@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
-import { ALL_ITEMS, CAPTURE, TAB_PATHS } from '@/app/nav';
+import { ALL_ITEMS, TAB_PATHS } from '@/app/nav';
 import { STORAGE_PREFIX } from '@/core/repository/local';
 import { loadAll } from '@/core/store';
 
@@ -17,7 +17,7 @@ const open = (path: string) => {
 };
 const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
 
-it.each([...ALL_ITEMS, CAPTURE])('$path 會開啟「$label」', ({ path, label }) => {
+it.each(ALL_ITEMS)('$path 會開啟「$label」', ({ path, label }) => {
   open(path);
   expect(heading()).toBe(label);
   expect(document.title).toBe(`${label}｜成長 OS`);

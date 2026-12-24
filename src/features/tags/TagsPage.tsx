@@ -5,6 +5,7 @@ import type { Tag } from '@/core/types';
 import { Button, inputClass } from '@/ui/Button';
 import { Drawer } from '@/ui/Drawer';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
+import { QuickAddForm } from '@/ui/QuickAddForm';
 import { TagDot } from '@/ui/Tag';
 import { showToast } from '@/ui/toast';
 
@@ -19,7 +20,9 @@ export function TagsPage() {
     <div className="max-w-2xl">
       <h1 className="text-2xl font-semibold">標籤</h1>
       <p className="mt-1 text-sm text-muted">所有模組共用同一組標籤</p>
-      <NewTagForm />
+      <div className="mt-6">
+        <QuickAddForm label="新標籤名稱" onAdd={addTag} />
+      </div>
 
       {tags.length === 0 ? (
         <p className="mt-8 text-muted">還沒有標籤。先建立一個，例如「設計」或「閱讀」。</p>
@@ -58,42 +61,11 @@ export function TagsPage() {
   );
 }
 
-function NewTagForm() {
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      const existing = findTagByName(useTags.getState().items, name);
-      if (existing) throw new Error(`已經有「${existing.name}」這個標籤了。`);
-      await ensureTag(name);
-      setName('');
-      setError('');
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="mt-6">
-      <div className="flex gap-3">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          aria-label="新標籤名稱"
-          placeholder="新標籤名稱"
-          autoComplete="off"
-          className={`min-w-0 flex-1 ${inputClass}`}
-        />
-        <Button type="submit" variant="primary">
-          新增
-        </Button>
-      </div>
-      {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
-    </form>
-  );
-}
+const addTag = async (name: string) => {
+  const existing = findTagByName(useTags.getState().items, name);
+  if (existing) throw new Error(`已經有「${existing.name}」這個標籤了。`);
+  await ensureTag(name);
+};
 
 function EditTagForm({ tag, usage, onDone }: { tag: Tag; usage: number; onDone: () => void }) {
   const [name, setName] = useState(tag.name);

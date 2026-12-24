@@ -1,6 +1,6 @@
 import {
   BookOpen, CalendarRange, CircleCheckBig, FolderKanban, GraduationCap, House,
-  Inbox, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, Plus, Quote, Repeat, Search,
+  Inbox, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, Quote, Repeat, Search,
   Settings, Table2, Tag, Timer, type LucideIcon,
 } from 'lucide-react';
 
@@ -19,11 +19,6 @@ export interface NavGroup {
 }
 
 /** 導覽的唯一來源：側邊欄、手機底部導覽、「更多」頁與路由都從這裡產生 */
-export const CAPTURE: NavItem = {
-  path: '/capture', label: '快速記錄', icon: Plus, ready: 'Phase 1・步驟 6',
-  about: '想到什麼就先寫下來，之後再決定它是待辦、專案還是文章題材。',
-};
-
 export const NAV: NavGroup[] = [
   {
     title: '總覽',
@@ -78,4 +73,4 @@ const byPath = (path: string) => ALL_ITEMS.find((i) => i.path === path)!;
 export const TABS = { left: [byPath('/'), byPath('/tasks')], right: [byPath('/focus')] };
 
 /** 已經在手機底部導覽出現的頁面 */
-export const TAB_PATHS = [...TABS.left, ...TABS.right, CAPTURE].map((i) => i.path);
+export const TAB_PATHS = [...TABS.left, ...TABS.right].map((i) => i.path);

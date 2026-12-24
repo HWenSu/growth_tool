@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { BackupSection } from '@/features/backup/BackupSection';
 import { LOCAL_CHAR_LIMIT, localCharsUsed } from '@/core/repository/local';
+import { InboxCount } from './InboxCount';
 import { NAV, TAB_PATHS, type NavItem } from './nav';
 import { useTheme, type Theme } from './theme';
 
@@ -34,6 +35,7 @@ export function MorePage() {
                   <Link to={item.path} className="flex min-h-12 items-center gap-3 px-4">
                     <item.icon size={20} aria-hidden className="shrink-0 text-muted" />
                     <span className="flex-1">{item.label}</span>
+                    {item.path === '/inbox' && <InboxCount />}
                     <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
                   </Link>
                 </li>

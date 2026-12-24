@@ -10,10 +10,6 @@ import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { TagField } from '@/ui/TagPicker';
 import { Toaster } from '@/ui/toast';
 
-// jsdom 若沒有實作 dialog，補上最小行為
-HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
-HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
-
 beforeEach(async () => {
   localStorage.clear();
   await loadAll();

@@ -9,5 +9,5 @@ export default defineConfig({
     // 讓 import 可以寫 '@/core/...'，不用數 ../../
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', setupFiles: './tests/setup.ts' },
 });
