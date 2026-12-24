@@ -3,6 +3,7 @@ import { HashRouter, Route, Routes } from 'react-router';
 import { ArticlesPage } from '@/features/articles/ArticlesPage';
 import { BooksPage } from '@/features/books/BooksPage';
 import { CoursesPage } from '@/features/courses/CoursesPage';
+import { QaPage } from '@/features/qa/QaPage';
 import { FocusPage } from '@/features/focus/FocusPage';
 import { HabitsPage } from '@/features/habits/HabitsPage';
 import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
@@ -31,6 +32,7 @@ const READY: Record<string, ReactElement> = {
   '/articles': <ArticlesPage />,
   '/books': <BooksPage />,
   '/courses': <CoursesPage />,
+  '/qa': <QaPage />,
   '/tags': <TagsPage />,
   '/settings': <SettingsPage />,
 };

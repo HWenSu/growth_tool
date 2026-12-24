@@ -1,4 +1,4 @@
-import { useArticles, useIdeas, useLinks, useProjects, useTasks } from '@/core/store';
+import { useArticles, useIdeas, useLinks, useProjects, useQa, useTasks } from '@/core/store';
 import type { EntityType } from '@/core/types';
 
 export interface LinkedItem {
@@ -16,12 +16,14 @@ function useResolve() {
   const projects = useProjects((s) => s.items);
   const tasks = useTasks((s) => s.items);
   const articles = useArticles((s) => s.items);
+  const qa = useQa((s) => s.items);
   return (type: EntityType, id: string): LinkedItem[] => {
     const title =
       type === 'idea' ? firstLine(ideas.find((x) => x.id === id)?.content ?? '')
       : type === 'project' ? projects.find((x) => x.id === id)?.title
       : type === 'task' ? tasks.find((x) => x.id === id)?.title
       : type === 'article' ? articles.find((x) => x.id === id)?.title
+      : type === 'qa' ? firstLine(qa.find((x) => x.id === id)?.question ?? '')
       : undefined;
     return title ? [{ type, id, title }] : []; // 對方已被刪除就不顯示
   };

@@ -55,6 +55,9 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
               <Button disabled={busy} onClick={() => act('已轉成專案', () => convertIdea(idea.id, 'project'))}>
                 轉成專案
               </Button>
+              <Button disabled={busy} onClick={() => act('已存成問答', () => convertIdea(idea.id, 'qa'))}>
+                存成問答
+              </Button>
               {hasUrl && (
                 <Button disabled={busy} onClick={() => act('已收藏為文章', () => convertIdea(idea.id, 'article'))}>
                   收藏為文章

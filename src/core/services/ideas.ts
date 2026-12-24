@@ -1,7 +1,8 @@
-import { useArticles, useIdeas, useLinks, useProjects, useTasks } from '@/core/store';
+import { useArticles, useIdeas, useLinks, useProjects, useQa, useTasks } from '@/core/store';
 import { addArticle, parseArticle } from './articles';
 import { firstLine } from './links';
 import { addProject } from './projects';
+import { addQa } from './qa';
 import { addTask } from './tasks';
 
 export const captureIdea = (content: string) => useIdeas.getState().add({ content: content.trim() });
@@ -10,10 +11,10 @@ const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
- * 把靈感轉成待辦、專案或文章：第一行當標題，其餘放進備註。
+ * 把靈感轉成待辦、專案、文章或問答：第一行當標題，其餘放進備註。
  * 靈感原文會保留，並記錄它變成了什麼。回傳復原用的函式。
  */
-export async function convertIdea(id: string, to: 'task' | 'project' | 'article'): Promise<() => Promise<void>> {
+export async function convertIdea(id: string, to: 'task' | 'project' | 'article' | 'qa'): Promise<() => Promise<void>> {
   const idea = useIdeas.getState().items.find((x) => x.id === id);
   if (!idea) throw new Error('找不到這則靈感。');
 
@@ -31,6 +32,13 @@ export async function convertIdea(id: string, to: 'task' | 'project' | 'article'
     if (!url) throw new Error('這則靈感裡沒有網址。');
     const [name = '', ...rest] = lines.map((l) => (l.article?.url === url ? l.article.title : l.line.trim())).filter(Boolean);
     target = await addArticle({ url, title: name, tagIds, noteHtml: toNote(rest) });
+  } else if (to === 'qa') {
+    // 帶網址的那幾行變成來源連結，其餘依序是問題與解法
+    const lines = idea.content.split('\n').map((line) => ({ line: line.trim(), source: parseArticle(line) }));
+    const links = lines.flatMap(({ source }) => (source ? [source] : []));
+    const [question = links.find((l) => l.title)?.title ?? title, ...rest] = lines.filter((l) => l.line && !l.source).map((l) => l.line);
+    const unique = links.filter((l, i) => links.findIndex((x) => x.url === l.url) === i);
+    target = await addQa({ question, tagIds, answerHtml: toNote(rest), links: unique });
   } else {
     const noteHtml = toNote(idea.content.trim().split('\n').slice(1));
     target = await addTask({ title, tagIds, noteHtml });
@@ -41,7 +49,7 @@ export async function convertIdea(id: string, to: 'task' | 'project' | 'article'
   await useIdeas.getState().update(id, { status: 'converted' });
 
   return async () => {
-    const store = { project: useProjects, article: useArticles, task: useTasks }[to];
+    const store = { project: useProjects, article: useArticles, task: useTasks, qa: useQa }[to];
     await store.getState().remove(target.id);
     await useLinks.getState().remove(link.id);
     await useIdeas.getState().update(id, { status: idea.status });

@@ -170,6 +170,14 @@ export const courseSchema = taggable.extend({
   noteHtml: z.string().default(''),
 });
 
+export const qaSchema = taggable.extend({
+  question: z.string().min(1),
+  /** 解法或重點；空白代表還沒解答 */
+  answerHtml: z.string().default(''),
+  /** 來源連結 */
+  links: z.array(z.object({ title: z.string(), url: z.string() })).default([]),
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -185,3 +193,4 @@ export type Idea = z.infer<typeof ideaSchema>;
 export type Article = z.infer<typeof articleSchema>;
 export type Book = z.infer<typeof bookSchema>;
 export type Course = z.infer<typeof courseSchema>;
+export type Qa = z.infer<typeof qaSchema>;
