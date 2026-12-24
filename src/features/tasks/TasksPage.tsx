@@ -6,6 +6,7 @@ import { htmlToText } from '@/core/utils/text';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
+import { SyncButton } from '@/ui/SyncButton';
 import { useOpenItem } from '@/ui/useOpenItem';
 import { useToday } from '@/ui/useToday';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
@@ -50,7 +51,10 @@ export function TasksPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-semibold">待辦</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">待辦</h1>
+        <SyncButton />
+      </div>
       <div className="mt-6">
         <QuickAddForm label="新待辦" onAdd={add} />
       </div>

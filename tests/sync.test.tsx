@@ -246,6 +246,23 @@ describe('穩定性', () => {
     expect(readState().skipped).toBe(true);
   });
 
+  it('手機切走時連線被凍結，切回來會重新同步', async () => {
+    await join();
+    const stop = startAutoSync();
+    await syncNow();
+    const normal = globalThis.fetch;
+    vi.stubGlobal('fetch', (_: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('aborted')))));
+    void syncNow();
+    await waitFor(() => expect(useSync.getState().phase).toBe('syncing'));
+    vi.stubGlobal('fetch', normal);
+    const task = await addTask({ title: '卡住時新增' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(gas.sheets[1]!.cells[1]?.[2]).toBe(task.id));
+    await waitFor(() => expect(useSync.getState()).toMatchObject({ phase: 'idle', error: null }));
+    stop();
+  });
+
   it('編輯後幾秒自動上傳', async () => {
     await join();
     const stop = startAutoSync();

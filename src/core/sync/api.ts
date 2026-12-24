@@ -34,6 +34,10 @@ export class SyncError extends Error {
   }
 }
 
+const inFlight = new Set<AbortController>();
+/** 手機切走時連線可能被凍結，切回來後不會自己結束，需要主動放棄再重來 */
+export const abortCalls = () => inFlight.forEach((c) => c.abort());
+
 const TIMEOUT_MS = 90_000;
 
 const MESSAGES: Record<string, string> = {
@@ -47,6 +51,13 @@ export async function callApi<A extends keyof Actions>(
   action: A,
   body: Actions[A][0],
 ): Promise<Actions[A][1]> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
+  inFlight.add(controller);
   let response: { ok: boolean; error?: string; message?: string };
   try {
     // 不自訂標頭：Apps Script 無法回應瀏覽器的 CORS 預先檢查
@@ -54,13 +65,16 @@ export async function callApi<A extends keyof Actions>(
       method: 'POST',
       body: JSON.stringify({ ...body, key, action }),
       credentials: 'omit',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: controller.signal,
     });
     response = await res.json();
-  } catch (error) {
+  } catch {
     if (!navigator.onLine) throw new SyncError('目前離線，連上網路後會自動同步。');
-    if ((error as Error).name === 'TimeoutError') throw new SyncError('Google 太久沒有回應，稍後會自動重試。');
+    if (timedOut) throw new SyncError('Google 太久沒有回應，稍後會自動重試。');
     throw new SyncError('連不到同步服務。如果一直發生，請確認部署時「誰可以存取」選的是「所有人」。');
+  } finally {
+    clearTimeout(timer);
+    inFlight.delete(controller);
   }
   if (!response.ok) {
     const known = MESSAGES[response.error ?? ''];

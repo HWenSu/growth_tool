@@ -13,6 +13,7 @@ import type { Task } from '@/core/types';
 import { isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
 import { HabitDrawer } from '@/ui/habit/HabitDrawer';
 import { QuickAddForm } from '@/ui/QuickAddForm';
+import { SyncButton } from '@/ui/SyncButton';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
 import { TaskList } from '@/ui/task/TaskList';
 import { useOpenItem } from '@/ui/useOpenItem';
@@ -43,10 +44,13 @@ export function TodayPage() {
             {format(parseISO(today), 'M 月 d 日')} 週{WEEKDAY_NAMES[isoWeekday(today) - 1]}
           </p>
         </div>
-        {/* 桌面版側邊欄已經有搜尋 */}
-        <Link to="/search" aria-label="搜尋" className="-mt-1 -mr-2 flex size-11 items-center justify-center text-muted md:hidden">
-          <Search size={22} aria-hidden />
-        </Link>
+        <div className="-mt-1 -mr-2 flex items-center">
+          <SyncButton />
+          {/* 桌面版側邊欄已經有搜尋 */}
+          <Link to="/search" aria-label="搜尋" className="flex size-11 items-center justify-center text-muted md:hidden">
+            <Search size={22} aria-hidden />
+          </Link>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

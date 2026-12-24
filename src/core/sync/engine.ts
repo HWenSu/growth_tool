@@ -1,7 +1,7 @@
 import type { BaseEntity } from '@/core/types';
 import { mergeDuplicateTags } from '@/core/services/tags';
 import { COLLECTIONS, type CollectionInfo } from '@/core/store';
-import { callApi, SyncError, type Change, type SyncResult } from './api';
+import { abortCalls, callApi, SyncError, type Change, type SyncResult } from './api';
 import {
   emptyState, markSynced, readConfig, readState, saveConfig, useSync, watchConfig, writeState, type SyncConfig, type SyncState,
 } from './config';
@@ -16,7 +16,8 @@ import { syncImages } from './images';
 const BATCH_COUNT = 100;
 const BATCH_CHARS = 1_000_000;
 const EDIT_DELAY_MS = 3_000;
-const INTERVAL_MS = 2 * 60_000;
+/** 畫面開著時多久抓一次別台裝置的變更。Apps Script 每天約有 90 分鐘額度，這個頻率一天開 8 小時也夠用 */
+const INTERVAL_MS = 30_000;
 const FAILURES_BEFORE_ALERT = 3;
 
 /** 比較用的更新時間，縮短以節省空間 */
@@ -237,7 +238,18 @@ export function startAutoSync(): () => void {
       await syncNow({ onlyIfChanged: true });
     }, EDIT_DELAY_MS);
   };
-  const onVisibility = () => void syncNow({ onlyIfChanged: document.hidden }); // 離開前把還沒上傳的送出
+  const onVisibility = async () => {
+    if (document.hidden) {
+      await syncNow({ onlyIfChanged: true }); // 離開前把還沒上傳的送出
+      return;
+    }
+    // 離開時還沒完成的同步可能已經被凍結，放棄後重新開始；每一步都能重做，不會遺漏
+    if (running) {
+      abortCalls();
+      await running;
+    }
+    await syncNow();
+  };
   const onOnline = () => void syncNow();
   const interval = setInterval(() => {
     if (!document.hidden) void syncNow();
