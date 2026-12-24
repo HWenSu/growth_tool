@@ -3,13 +3,11 @@ import { format } from 'date-fns';
 import { countItems, createBackup, parseBackup, restoreBackup, type Backup } from '@/core/backup';
 import { listSnapshots, readSnapshot } from '@/core/backup/snapshots';
 import { COLLECTIONS } from '@/core/store';
+import { Button } from '@/ui/Button';
 
 const LAST_EXPORT_KEY = 'growth-os:lastExport';
 const formatTime = (iso: string) => format(new Date(iso), 'yyyy/MM/dd HH:mm');
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : '發生未知錯誤。');
-
-const secondary =
-  'min-h-11 rounded-lg border border-line-strong px-4 hover:bg-raised disabled:opacity-50';
 
 interface Pending {
   backup: Backup;
@@ -102,17 +100,16 @@ export function BackupSection() {
         {lastExport ? `上次匯出：${formatTime(lastExport)}` : '還沒有匯出過備份'}
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
-        <button
-          type="button"
+        <Button
+          variant="primary"
           disabled={busy}
           onClick={exportFile}
-          className="min-h-11 rounded-lg bg-accent px-4 font-medium text-on-accent hover:opacity-90 disabled:opacity-50"
         >
           匯出全部資料
-        </button>
-        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={secondary}>
+        </Button>
+        <Button disabled={busy} onClick={() => fileInput.current?.click()}>
           從檔案匯入
-        </button>
+        </Button>
         <input
           ref={fileInput}
           type="file"
@@ -157,17 +154,16 @@ export function BackupSection() {
           )}
           <p className="mt-3 text-sm text-muted">匯入前會先自動備份目前的資料。</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
+            <Button
+              variant="primary"
               disabled={busy}
               onClick={() => confirm(pending.backup)}
-              className="min-h-11 rounded-lg bg-accent px-4 font-medium text-on-accent hover:opacity-90 disabled:opacity-50"
             >
               取代目前資料
-            </button>
-            <button type="button" disabled={busy} onClick={() => setPending(null)} className={secondary}>
+            </Button>
+            <Button disabled={busy} onClick={() => setPending(null)}>
               取消
-            </button>
+            </Button>
           </div>
         </div>
       )}

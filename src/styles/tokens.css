@@ -19,6 +19,16 @@
   --success: #6fcf9b;
   --warning: #e8b45a;
   --danger: #ff8f86;
+
+  /* 標籤色點 */
+  --tag-gray: #98a1ad;
+  --tag-red: #f2776d;
+  --tag-orange: #ef9150;
+  --tag-yellow: #d9b23f;
+  --tag-green: #5fc08a;
+  --tag-teal: #45bdc0;
+  --tag-blue: #6c9cf5;
+  --tag-purple: #b48af0;
 }
 
 [data-theme='light'] {
@@ -35,4 +45,14 @@
   --success: #1b6e44;
   --warning: #825300;
   --danger: #b3332a;
+
+  /* 標籤色點 */
+  --tag-gray: #6b7480;
+  --tag-red: #c93d33;
+  --tag-orange: #b85a12;
+  --tag-yellow: #8f6b00;
+  --tag-green: #27814f;
+  --tag-teal: #0f7c80;
+  --tag-blue: #2f66d6;
+  --tag-purple: #8148cf;
 }

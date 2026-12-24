@@ -24,7 +24,9 @@ npm run build    # 型別檢查並產生正式版本
 | `src/core/store` | 畫面使用的資料 store，更換後端時改這裡 |
 | `src/core/images` | 圖片壓縮與 IndexedDB 儲存 |
 | `src/core/backup` | JSON 匯出、匯入檢查與自動備份 |
-| `src/features` | 各功能模組（步驟 6 起建立） |
+| `src/core/services` | 商業規則，例如標籤不可重名 |
+| `src/ui` | 共用元件：按鈕、抽屜、標籤、搜尋篩選列、提示 |
+| `src/features` | 各功能模組 |
 | `src/styles/tokens.css` | 色彩變數，改配色只動這裡 |
 
 ## Phase 1 進度
@@ -33,7 +35,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 2. 版型與路由
 - [x] 3. 資料層
 - [x] 4. JSON 備份
-- [ ] 5. 共用元件
+- [x] 5. 共用元件
 - [ ] 6. Quick Capture 與精簡版專案
 - [ ] 7. 待辦
 - [ ] 8. 週計畫

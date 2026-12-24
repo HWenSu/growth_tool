@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Ellipsis } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useLoadErrors } from '@/core/store';
+import { Toaster } from '@/ui/toast';
 import { ALL_ITEMS, CAPTURE, NAV, TAB_PATHS, TABS, type NavItem } from './nav';
 
 const TITLES: Record<string, string> = Object.fromEntries(
@@ -25,6 +26,7 @@ export function Layout() {
         <LoadErrors />
         <Outlet />
       </main>
+      <Toaster />
       <BottomNav pathname={pathname} />
     </div>
   );

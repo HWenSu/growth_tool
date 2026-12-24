@@ -46,4 +46,12 @@ describe.each(['dark', 'light'])('%s 主題對比度', (theme) => {
       expect(contrast(t['line-strong']!, t[bg]!), bg).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it('標籤色點至少 3:1', () => {
+    const dots = Object.entries(t).filter(([name]) => name.startsWith('tag-'));
+    expect(dots).toHaveLength(8);
+    for (const [name, color] of dots) {
+      for (const bg of backgrounds) expect(contrast(color, t[bg]!), `${name} / ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

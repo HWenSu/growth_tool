@@ -5,7 +5,7 @@ import type { Repository } from '@/core/repository/types';
 import * as t from '@/core/types';
 import { createCollection } from './createCollection';
 
-type LoadState = { load: () => Promise<void>; error: Error | null };
+type LoadState = { items: t.BaseEntity[]; load: () => Promise<void>; error: Error | null };
 
 export interface CollectionInfo {
   name: string;

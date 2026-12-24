@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { HashRouter, Route, Routes } from 'react-router';
+import { TagsPage } from '@/features/tags/TagsPage';
 import { Layout } from './Layout';
 import { ALL_ITEMS, CAPTURE } from './nav';
 import { ComingPage, MorePage, NotFoundPage, SettingsPage } from './pages';
@@ -7,6 +8,7 @@ import { StyleGuide } from './StyleGuide';
 
 /** 已完成的頁面。做好一個模組就在這裡加一行，其餘會自動顯示「尚未開放」 */
 const READY: Record<string, ReactElement> = {
+  '/tags': <TagsPage />,
   '/settings': <SettingsPage />,
 };
 
