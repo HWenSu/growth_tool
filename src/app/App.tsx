@@ -5,6 +5,7 @@ import { BooksPage } from '@/features/books/BooksPage';
 import { CoursesPage } from '@/features/courses/CoursesPage';
 import { QaPage } from '@/features/qa/QaPage';
 import { QuotesPage } from '@/features/quotes/QuotesPage';
+import { CardsPage } from '@/features/cards/CardsPage';
 import { FocusPage } from '@/features/focus/FocusPage';
 import { HabitsPage } from '@/features/habits/HabitsPage';
 import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
@@ -35,6 +36,7 @@ const READY: Record<string, ReactElement> = {
   '/courses': <CoursesPage />,
   '/qa': <QaPage />,
   '/quotes': <QuotesPage />,
+  '/cards': <CardsPage />,
   '/tags': <TagsPage />,
   '/settings': <SettingsPage />,
 };

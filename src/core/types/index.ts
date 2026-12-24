@@ -186,6 +186,19 @@ export const quoteSchema = taggable.extend({
   noteHtml: z.string().default(''),
 });
 
+export const cardSchema = taggable.extend({
+  front: z.string().min(1),
+  back: z.string().default(''),
+  example: z.string().default(''),
+  kind: z.enum(['word', 'pattern']).default('word'),
+  /** 目前的複習間隔；0 是新卡片或剛忘記的 */
+  intervalDays: z.number().int().nonnegative().default(0),
+  /** 下次複習日；null 是還沒複習過的新卡片 */
+  dueOn: dateKey.nullable().default(null),
+  lastReviewedOn: dateKey.nullable().default(null),
+  reviewCount: z.number().int().nonnegative().default(0),
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -203,3 +216,4 @@ export type Book = z.infer<typeof bookSchema>;
 export type Course = z.infer<typeof courseSchema>;
 export type Qa = z.infer<typeof qaSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
+export type Card = z.infer<typeof cardSchema>;

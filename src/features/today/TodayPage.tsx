@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { ChevronRight, Search } from 'lucide-react';
 import { Link } from 'react-router';
+import { dueCards } from '@/core/services/cards';
 import { formatDuration, sessionsOn, totalSeconds } from '@/core/services/focus';
 import { useHabitDates } from '@/core/services/habits';
 import { upcomingMilestones } from '@/core/services/milestones';
@@ -9,7 +10,7 @@ import { goalPercent } from '@/core/services/plan';
 import { quoteOfDay } from '@/core/services/quotes';
 import { addTask } from '@/core/services/tasks';
 import { todayHabits, todayTasks } from '@/core/services/today';
-import { useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useQuotes, useTasks } from '@/core/store';
+import { useCards, useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useQuotes, useTasks } from '@/core/store';
 import { isActive, useTimer } from '@/core/timer/timer';
 import type { Task } from '@/core/types';
 import { isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
@@ -32,6 +33,7 @@ export function TodayPage() {
   const allHabits = useHabits((s) => s.items);
   const datesOf = useHabitDates();
   const inbox = useIdeas((s) => s.items.filter((i) => i.status === 'inbox').length);
+  const cardsDue = dueCards(useCards((s) => s.items), today).length;
   const milestones = upcomingMilestones(useProjects((s) => s.items), today);
   const { openId, open, close } = useOpenItem();
 
@@ -96,6 +98,12 @@ export function TodayPage() {
             </Section>
           )}
           <WeekGoals week={week} tasks={tasks} />
+          {cardsDue > 0 && (
+            <Link to="/cards?review=1" className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
+              有 {cardsDue} 張語言卡片要複習
+              <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
+            </Link>
+          )}
           {inbox > 0 && (
             <Link to="/inbox" className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
               收件匣有 {inbox} 則待整理

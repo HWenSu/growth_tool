@@ -6,19 +6,21 @@ interface Props {
   value: string;
   onSave: (value: string) => Promise<void>;
   multiline?: boolean;
+  /** 可以留空 */
+  optional?: boolean;
 }
 
 /**
- * 邊打邊存的必填文字欄位，不需要「儲存」按鈕。
- * 清空時不會存檔，保留上一個有內容的版本並提示。
+ * 邊打邊存的文字欄位，不需要「儲存」按鈕。
+ * 必填欄位清空時不會存檔，保留上一個有內容的版本並提示。
  */
-export function AutoSaveText({ label, value, onSave, multiline }: Props) {
+export function AutoSaveText({ label, value, onSave, multiline, optional }: Props) {
   const [text, setText] = useState(value);
   const [error, setError] = useState('');
 
   const change = (next: string) => {
     setText(next);
-    if (!next.trim()) return setError(`${label}不能空白，目前保留原本的內容。`);
+    if (!optional && !next.trim()) return setError(`${label}不能空白，目前保留原本的內容。`);
     setError('');
     onSave(next.trim()).catch((e: Error) => setError(e.message));
   };

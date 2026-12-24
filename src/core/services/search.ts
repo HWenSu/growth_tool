@@ -1,17 +1,18 @@
 import { useMemo } from 'react';
-import { useArticles, useBooks, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useTags, useTasks } from '@/core/store';
+import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useTags, useTasks } from '@/core/store';
 import { describeWeek } from '@/core/utils/date';
 import { matchesQuery, matchesTags } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
 import { bookStatusLabel } from './books';
+import { cardKindLabel } from './cards';
 import { courseStatusLabel } from './courses';
 import { isAnswered } from './qa';
 import { describeFrequency } from './habits';
 import { firstLine } from './links';
 import { projectStatusLabel } from './projects';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote';
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
@@ -24,6 +25,7 @@ export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'course', label: '課程' },
   { value: 'qa', label: '問答' },
   { value: 'quote', label: '金句' },
+  { value: 'card', label: '語言卡片' },
 ];
 
 export interface SearchItem {
@@ -54,6 +56,7 @@ export function useSearchItems(): SearchItem[] {
   const courses = useCourses((s) => s.items);
   const qa = useQa((s) => s.items);
   const quotes = useQuotes((s) => s.items);
+  const cards = useCards((s) => s.items);
 
   return useMemo(() => {
     const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
@@ -109,9 +112,13 @@ export function useSearchItems(): SearchItem[] {
         body: [htmlToText(q.noteHtml), q.source].filter(Boolean).join('\n'),
         info: q.source,
       })),
+      ...cards.map((c): SearchItem => ({
+        ...base(c), type: 'card', title: c.front, to: `/cards?open=${c.id}`,
+        body: [c.back, c.example].filter(Boolean).join('\n'), info: cardKindLabel(c.kind),
+      })),
     ];
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes]);
+  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards]);
 }
 
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */
