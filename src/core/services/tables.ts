@@ -1,7 +1,7 @@
 import { useTableRows, useTables } from '@/core/store';
 import type { Table, TableRow } from '@/core/types';
 import { newId } from '@/core/utils/id';
-import { nextSortOrder } from '@/core/utils/order';
+import { moveOne, nextSortOrder } from '@/core/utils/order';
 
 export type Column = Table['columns'][number];
 export type ColumnType = Column['type'];
@@ -99,6 +99,12 @@ export const addTable = (title: string) => useTables.getState().add({ title, col
 export const addRow = (tableId: string) => {
   const { items, add } = useTableRows.getState();
   return add({ tableId, sortOrder: nextSortOrder(items.filter((r) => r.tableId === tableId)) });
+};
+
+/** visibleIds 是拖曳後畫面上的順序 */
+export const moveRow = async (tableId: string, visibleIds: string[], rowId: string) => {
+  const { items, updateMany } = useTableRows.getState();
+  await updateMany(moveOne(items.filter((r) => r.tableId === tableId), visibleIds, rowId));
 };
 
 /** 每次都從最新資料改，連續編輯不同欄位才不會互相蓋掉 */

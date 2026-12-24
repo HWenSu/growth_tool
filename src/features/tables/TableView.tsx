@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Maximize2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import {
-  addRow, cellText, matchesFilter, rowText, rowTitle, setCell, sortRows, type CellFilter, type Column,
+  addRow, cellText, matchesFilter, moveRow, rowText, rowTitle, setCell, sortRows, type CellFilter, type Column,
 } from '@/core/services/tables';
 import { useTableRows, useTables } from '@/core/store';
 import type { Table, TableRow } from '@/core/types';
@@ -10,6 +10,7 @@ import { matchesQuery } from '@/core/utils/search';
 import { Button, inputClass } from '@/ui/Button';
 import { Drawer } from '@/ui/Drawer';
 import { FilterBar } from '@/ui/FilterBar';
+import { DragHandle, Sortable, SortableItem } from '@/ui/Sortable';
 import { showToast } from '@/ui/toast';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { useOpenItem } from '@/ui/useOpenItem';
@@ -47,8 +48,12 @@ export function TableView({ table }: { table: Table }) {
   // 剛新增的空白列不符合篩選條件，但仍要看得到
   const extra = added.key === viewKey ? added.ids.filter((id) => !ids.includes(id)) : [];
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const shown = [...ids, ...extra].flatMap((id) => byId.get(id) ?? []);
+  const listed = [...ids, ...extra].flatMap((id) => byId.get(id) ?? []);
+  const sortColumn = table.columns.find((c) => c.id === table.sort?.columnId);
+  const shown = sortColumn ? listed : sortRows(listed, table);
   const visible = shown.slice(0, limit);
+  /** 依欄位排序時，位置由內容決定，不能手動調整 */
+  const sortable = !sortColumn && visible.length > 1;
   const opened = openId ? byId.get(openId) : undefined;
 
   const setSort = (sort: Table['sort']) =>
@@ -102,73 +107,91 @@ export function TableView({ table }: { table: Table }) {
         </div>
       )}
 
-      {rows.length === 0 ? (
-        <p className="mt-6 text-muted">還沒有內容。先用「設定欄位」決定要記哪些資訊，或直接從試算表貼上。</p>
-      ) : shown.length === 0 ? (
-        <p className="mt-6 text-muted">沒有符合的內容。</p>
-      ) : wide ? (
-        <div
-          ref={grid}
-          // 直接在格子裡貼上多欄內容時，改用整批貼上，不會全部擠進一格
-          onPaste={(e) => {
-            const text = e.clipboardData.getData('text/plain');
-            if (!text.includes('\t')) return;
-            e.preventDefault();
-            setPasting(text);
-          }}
-          className="relative mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                {/* 放在最前面，欄位很多時不用捲到底才能打開 */}
-                <th className="w-11 border-r border-line"><span className="sr-only">打開</span></th>
-                {table.columns.map((c) => (
-                  <HeaderCell key={c.id} column={c} sort={table.sort} onSort={setSort} />
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((row, i) => (
-                <tr key={row.id} data-row={row.id} className="border-t border-line">
-                  <td className="border-r border-line p-0">
-                    <button
-                      type="button"
-                      onClick={() => open(row.id)}
-                      aria-label={`打開 ${rowTitle(table, row)}`}
-                      className="flex size-11 items-center justify-center text-muted hover:text-text"
-                    >
-                      <Maximize2 size={16} aria-hidden />
-                    </button>
-                  </td>
+      {sortColumn && shown.length > 1 && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+          目前依「{sortColumn.name}」排序，不能拖曳。
+          <button type="button" onClick={() => setSort(null)} className="min-h-11 text-accent">改用自訂順序</button>
+        </p>
+      )}
+      <Sortable
+        ids={visible.map((r) => r.id)}
+        titleOf={(id) => { const row = byId.get(id); return row ? rowTitle(table, row) : ''; }}
+        onReorder={(next, moved) => moveRow(table.id, next, moved)}
+        disabled={!sortable}
+      >
+        {rows.length === 0 ? (
+          <p className="mt-6 text-muted">還沒有內容。先用「設定欄位」決定要記哪些資訊，或直接從試算表貼上。</p>
+        ) : shown.length === 0 ? (
+          <p className="mt-6 text-muted">沒有符合的內容。</p>
+        ) : wide ? (
+          <div
+            ref={grid}
+            // 直接在格子裡貼上多欄內容時，改用整批貼上，不會全部擠進一格
+            onPaste={(e) => {
+              const text = e.clipboardData.getData('text/plain');
+              if (!text.includes('\t')) return;
+              e.preventDefault();
+              setPasting(text);
+            }}
+            className="relative mt-4 overflow-x-auto overflow-y-hidden rounded-xl border border-line bg-surface"
+          >
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  {/* 放在最前面，欄位很多時不用捲到底才能打開 */}
+                  <th className="w-px border-r border-line"><span className="sr-only">操作</span></th>
                   {table.columns.map((c) => (
-                    <td key={c.id} className="border-r border-line p-0">
-                      <CellInput
-                        inline
-                        tableId={table.id}
-                        column={c}
-                        raw={row.cells[c.id]}
-                        name={`第 ${i + 1} 列 ${c.name}`}
-                        onSave={(value) => setCell(row.id, c.id, value)}
-                        onError={setError}
-                      />
-                    </td>
+                    <HeaderCell key={c.id} column={c} sort={table.sort} onSort={setSort} />
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <ul className="mt-4 space-y-3">
-          {visible.map((row) => (
-            <li key={row.id}>
-              <button type="button" onClick={() => open(row.id)} className="block min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3 text-left">
-                <RowCard table={table} row={row} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+              </thead>
+              <tbody>
+                {visible.map((row, i) => (
+                  <SortableItem as="tr" key={row.id} id={row.id} className="border-t border-line">
+                    <td className="border-r border-line p-0">
+                      <div className="flex">
+                        {sortable && <DragHandle title={rowTitle(table, row)} />}
+                        <button
+                          type="button"
+                          onClick={() => open(row.id)}
+                          aria-label={`打開 ${rowTitle(table, row)}`}
+                          className="flex size-11 items-center justify-center text-muted hover:text-text"
+                        >
+                          <Maximize2 size={16} aria-hidden />
+                        </button>
+                      </div>
+                    </td>
+                    {table.columns.map((c) => (
+                      <td key={c.id} className="border-r border-line p-0">
+                        <CellInput
+                          inline
+                          tableId={table.id}
+                          column={c}
+                          raw={row.cells[c.id]}
+                          name={`第 ${i + 1} 列 ${c.name}`}
+                          onSave={(value) => setCell(row.id, c.id, value)}
+                          onError={setError}
+                        />
+                      </td>
+                    ))}
+                  </SortableItem>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {visible.map((row) => (
+              <SortableItem key={row.id} id={row.id} className="flex items-start rounded-xl border border-line">
+                {sortable && <DragHandle title={rowTitle(table, row)} className="h-12" />}
+                <button type="button" onClick={() => open(row.id)} className={`min-h-12 min-w-0 flex-1 py-3 pr-4 text-left ${sortable ? 'pl-1' : 'pl-4'}`}>
+                  <RowCard table={table} row={row} />
+                </button>
+              </SortableItem>
+            ))}
+          </ul>
+        )}
+      </Sortable>
       {shown.length > limit && (
         <button type="button" onClick={() => setLimit(limit + PAGE)} className="mt-2 min-h-11 text-sm text-accent">
           再顯示 {Math.min(PAGE, shown.length - limit)} 列，共 {shown.length} 列
@@ -203,7 +226,7 @@ const MIN_WIDTH: Record<Column['type'], string> = {
   text: 'min-w-56', number: 'min-w-32', date: 'min-w-44', checkbox: 'min-w-24', select: 'min-w-40', link: 'min-w-60',
 };
 
-/** 點標題排序：先升冪、再降冪、再回到加入順序 */
+/** 點標題排序：先升冪、再降冪、再回到自訂順序 */
 function HeaderCell({ column, sort, onSort }: { column: Column; sort: Table['sort']; onSort: (sort: Table['sort']) => void }) {
   const active = sort?.columnId === column.id;
   const Icon = sort?.desc ? ArrowDown : ArrowUp;
@@ -264,7 +287,7 @@ function SortSelect({ table, onChange }: { table: Table; onChange: (sort: Table[
         onChange={(e) => onChange(e.target.value ? { columnId: e.target.value, desc: sort?.desc ?? false } : null)}
         className={`${inputClass} min-w-0 flex-1`}
       >
-        <option value="">排序：加入順序</option>
+        <option value="">排序：自訂順序</option>
         {table.columns.map((c) => <option key={c.id} value={c.id}>排序：{c.name}</option>)}
       </select>
       {valid && (

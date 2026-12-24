@@ -213,7 +213,7 @@ export const tableSchema = taggable.extend({
       }),
     )
     .min(1),
-  /** null 代表依加入順序 */
+  /** null 代表自訂順序，可以拖曳 */
   sort: z.object({ columnId: id, desc: z.boolean() }).nullable().default(null),
 });
 

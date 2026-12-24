@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import { addChapters, chapterProgress, editChapters, setChapterDone, setCourseStatus, type Chapter } from '@/core/services/courses';
+import { addChapters, chapterProgress, editChapters, reorderChapters, setChapterDone, setCourseStatus, type Chapter } from '@/core/services/courses';
 import type { Course } from '@/core/types';
 import { Button, inputClass } from '@/ui/Button';
 import { InlineUndo } from '@/ui/InlineUndo';
 import { Progress } from '@/ui/Progress';
+import { DragHandle, Sortable, SortableItem } from '@/ui/Sortable';
 
 const FOLD_MIN = 5;
 
@@ -44,21 +45,29 @@ export function Chapters({ course }: { course: Course }) {
         </button>
       )}
       {shown.length > 0 && (
-        <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
-          {shown.map((c) => (
-            <ChapterRow
-              key={c.id}
-              chapter={c}
-              onDone={(done) => run(setChapterDone(course.id, c.id, done))}
-              onRename={(title) => run(editChapters(course.id, (list) => list.map((x) => (x.id === c.id ? { ...x, title } : x))))}
-              onRemove={() => {
-                const index = chapters.indexOf(c);
-                setUndo({ text: `已移除 ${c.title}`, run: (list) => list.toSpliced(index, 0, c) });
-                run(editChapters(course.id, (list) => list.filter((x) => x.id !== c.id)));
-              }}
-            />
-          ))}
-        </ul>
+        <Sortable
+          ids={shown.map((c) => c.id)}
+          titleOf={(id) => chapters.find((c) => c.id === id)?.title ?? ''}
+          onReorder={(ids) => reorderChapters(course.id, ids)}
+          disabled={shown.length < 2}
+        >
+          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-lg border border-line">
+            {shown.map((c) => (
+              <ChapterRow
+                key={c.id}
+                chapter={c}
+                sortable={shown.length > 1}
+                onDone={(done) => run(setChapterDone(course.id, c.id, done))}
+                onRename={(title) => run(editChapters(course.id, (list) => list.map((x) => (x.id === c.id ? { ...x, title } : x))))}
+                onRemove={() => {
+                  const index = chapters.indexOf(c);
+                  setUndo({ text: `已移除 ${c.title}`, run: (list) => list.toSpliced(index, 0, c) });
+                  run(editChapters(course.id, (list) => list.filter((x) => x.id !== c.id)));
+                }}
+              />
+            ))}
+          </ul>
+        </Sortable>
       )}
       {undo && (
         <InlineUndo
@@ -96,15 +105,17 @@ export function Chapters({ course }: { course: Course }) {
 
 interface RowProps {
   chapter: Chapter;
+  sortable: boolean;
   onDone: (done: boolean) => void;
   onRename: (title: string) => void;
   onRemove: () => void;
 }
 
-function ChapterRow({ chapter, onDone, onRename, onRemove }: RowProps) {
+function ChapterRow({ chapter, sortable, onDone, onRename, onRemove }: RowProps) {
   const [title, setTitle] = useState(chapter.title);
   return (
-    <li className="flex items-start">
+    <SortableItem id={chapter.id} className="flex items-start">
+      {sortable && <DragHandle title={chapter.title} />}
       <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
         <input
           type="checkbox"
@@ -138,6 +149,6 @@ function ChapterRow({ chapter, onDone, onRename, onRemove }: RowProps) {
       >
         <X size={16} aria-hidden />
       </button>
-    </li>
+    </SortableItem>
   );
 }

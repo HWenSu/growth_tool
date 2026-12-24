@@ -2,6 +2,7 @@ import { useCourses } from '@/core/store';
 import type { Course } from '@/core/types';
 import { toDateKey } from '@/core/utils/date';
 import { newId } from '@/core/utils/id';
+import { rearrange } from '@/core/utils/order';
 import { urlName } from '@/core/utils/text';
 import { parseArticleInput, sameUrl } from './articles';
 
@@ -51,6 +52,9 @@ export const parseChapters = (text: string): string[] =>
 /** 每次都從最新資料改，避免連續勾選時互相蓋掉 */
 export const editChapters = async (id: string, edit: (chapters: Chapter[]) => Chapter[]) =>
   useCourses.getState().update(id, { chapters: edit(getCourse(id).chapters) });
+
+/** visibleIds 是拖曳後畫面上的順序；收起來的章節留在原位 */
+export const reorderChapters = (id: string, visibleIds: string[]) => editChapters(id, (list) => rearrange(list, visibleIds));
 
 /** 回傳新增的章節 ID，供復原使用 */
 export async function addChapters(id: string, text: string): Promise<string[]> {
