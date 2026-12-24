@@ -13,6 +13,15 @@ npm test         # 執行測試
 npm run build    # 型別檢查並產生正式版本
 ```
 
+## 部署到 GitHub Pages
+
+`main` 有新內容時，`.github/workflows/deploy.yml` 會自動測試、打包並更新網站。第一次使用前：
+
+1. 免費帳號需要把 repo 改成公開（Settings → General → Danger Zone → Change visibility）
+2. Settings → Pages → Source 選「GitHub Actions」
+
+網站只包含程式。使用者的資料存在各自的瀏覽器裡，不會上傳。
+
 ## 資料夾
 
 | 位置 | 用途 |

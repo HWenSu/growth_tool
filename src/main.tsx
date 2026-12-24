@@ -8,6 +8,8 @@ import '@/styles/index.css';
 void loadAll();
 // 清理失敗不影響使用，下次啟動會再試
 purgeExpiredImages().catch(() => {});
+// 請瀏覽器不要在空間不足時自動清掉資料；不支援或被拒絕時照常使用
+navigator.storage?.persist?.().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
