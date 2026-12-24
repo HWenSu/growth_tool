@@ -2,9 +2,13 @@ import { Link } from 'react-router';
 import type { LinkedItem } from '@/core/services/links';
 import type { EntityType } from '@/core/types';
 
-const LABELS: Partial<Record<EntityType, string>> = { idea: '靈感', project: '專案', task: '待辦', article: '文章', qa: '問答' };
+const LABELS: Partial<Record<EntityType, string>> = {
+  idea: '靈感', project: '專案', task: '待辦', article: '文章', qa: '問答', book: '閱讀', quote: '金句',
+};
 /** 已經有頁面可以打開的種類 */
-const PATHS: Partial<Record<EntityType, string>> = { idea: '/ideas', project: '/projects', task: '/tasks', article: '/articles', qa: '/qa' };
+const PATHS: Partial<Record<EntityType, string>> = {
+  idea: '/ideas', project: '/projects', task: '/tasks', article: '/articles', qa: '/qa', book: '/books', quote: '/quotes',
+};
 
 export function LinkedItems({ title, items }: { title: string; items: LinkedItem[] }) {
   if (items.length === 0) return null;

@@ -51,6 +51,7 @@ export const useArticles = collection('articles', '文章', 'art', t.articleSche
 export const useBooks = collection('books', '書籍', 'book', t.bookSchema);
 export const useCourses = collection('courses', '課程', 'course', t.courseSchema);
 export const useQa = collection('qa', '問答', 'qa', t.qaSchema);
+export const useQuotes = collection('quotes', '金句', 'quote', t.quoteSchema);
 
 /** 啟動時載入全部資料。讀取失敗不會丟出錯誤，請用 useLoadErrors 取得 */
 export async function loadAll(): Promise<void> {

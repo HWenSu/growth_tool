@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { parseArticle } from '@/core/services/articles';
 import { convertIdea } from '@/core/services/ideas';
-import { useConvertedTo } from '@/core/services/links';
+import { useConvertedTo, useInspiredBy } from '@/core/services/links';
 import { useIdeas } from '@/core/store';
 import type { Idea } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
@@ -14,6 +14,7 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const hasUrl = idea.content.split('\n').some((line) => parseArticle(line));
+  const inspiredBy = useInspiredBy('idea', idea.id);
   const converted = useConvertedTo('idea', idea.id);
   const { update, remove, restore } = useIdeas.getState();
 
@@ -42,6 +43,7 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
         value={idea.tagIds}
         onChange={(tagIds) => update(idea.id, { tagIds }).catch((e: Error) => setError(e.message))}
       />
+      <LinkedItems title="靈感來源" items={inspiredBy} />
       <LinkedItems title="已轉成" items={converted} />
 
       <section>
@@ -57,6 +59,9 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
               </Button>
               <Button disabled={busy} onClick={() => act('已存成問答', () => convertIdea(idea.id, 'qa'))}>
                 存成問答
+              </Button>
+              <Button disabled={busy} onClick={() => act('已收進金句', () => convertIdea(idea.id, 'quote'))}>
+                收進金句
               </Button>
               {hasUrl && (
                 <Button disabled={busy} onClick={() => act('已收藏為文章', () => convertIdea(idea.id, 'article'))}>

@@ -6,9 +6,10 @@ import { formatDuration, sessionsOn, totalSeconds } from '@/core/services/focus'
 import { useHabitDates } from '@/core/services/habits';
 import { upcomingMilestones } from '@/core/services/milestones';
 import { goalPercent } from '@/core/services/plan';
+import { quoteOfDay } from '@/core/services/quotes';
 import { addTask } from '@/core/services/tasks';
 import { todayHabits, todayTasks } from '@/core/services/today';
-import { useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useTasks } from '@/core/store';
+import { useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useQuotes, useTasks } from '@/core/store';
 import { isActive, useTimer } from '@/core/timer/timer';
 import type { Task } from '@/core/types';
 import { isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
@@ -55,6 +56,8 @@ export function TodayPage() {
           </Link>
         </div>
       </div>
+
+      <DailyQuote today={today} />
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section title="待辦" to="/tasks" more="全部待辦">
@@ -105,6 +108,18 @@ export function TodayPage() {
       <TaskDrawer openId={openId} onClose={close} />
       <HabitDrawer openId={openId} onClose={close} />
     </div>
+  );
+}
+
+function DailyQuote({ today }: { today: string }) {
+  const quote = quoteOfDay(useQuotes((s) => s.items), today);
+  if (!quote) return null;
+  return (
+    <Link to={`/quotes?open=${quote.id}`} state={{ canGoBack: true }} className="mt-4 block max-w-2xl border-l-2 border-line-strong py-1 pl-4">
+      <span className="sr-only">今日金句：</span>
+      <span className="line-clamp-3 leading-relaxed break-words whitespace-pre-line">{quote.text}</span>
+      {quote.source && <span className="mt-1 block truncate text-sm text-muted">{quote.source}</span>}
+    </Link>
   );
 }
 

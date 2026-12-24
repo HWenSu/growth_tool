@@ -178,6 +178,14 @@ export const qaSchema = taggable.extend({
   links: z.array(z.object({ title: z.string(), url: z.string() })).default([]),
 });
 
+export const quoteSchema = taggable.extend({
+  text: z.string().min(1),
+  /** 出處，例如作者與書名 */
+  source: z.string().default(''),
+  /** 賞析 */
+  noteHtml: z.string().default(''),
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -194,3 +202,4 @@ export type Article = z.infer<typeof articleSchema>;
 export type Book = z.infer<typeof bookSchema>;
 export type Course = z.infer<typeof courseSchema>;
 export type Qa = z.infer<typeof qaSchema>;
+export type Quote = z.infer<typeof quoteSchema>;

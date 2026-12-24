@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
+import { Link } from 'react-router';
 import { addExcerpt, editExcerpts, type Excerpt } from '@/core/services/books';
+import { findQuote, quoteFromBook } from '@/core/services/quotes';
+import { useQuotes } from '@/core/store';
 import type { Book } from '@/core/types';
 import { Button, inputClass } from '@/ui/Button';
 import { InlineUndo } from '@/ui/InlineUndo';
@@ -26,6 +29,7 @@ export function Excerpts({ book }: { book: Book }) {
             <ExcerptRow
               key={item.id}
               item={item}
+              onQuote={() => void quoteFromBook(book, item.text).then(() => setError(''), (e: Error) => setError(e.message))}
               onChange={(patch) => void edit((list) => list.map((x) => (x.id === item.id ? { ...x, ...patch } : x)))}
               onRemove={() => {
                 setRemoved({ item, index });
@@ -52,11 +56,13 @@ export function Excerpts({ book }: { book: Book }) {
 
 interface RowProps {
   item: Excerpt;
+  onQuote: () => void;
   onChange: (patch: Partial<Excerpt>) => void;
   onRemove: () => void;
 }
 
-function ExcerptRow({ item, onChange, onRemove }: RowProps) {
+function ExcerptRow({ item, onQuote, onChange, onRemove }: RowProps) {
+  const quote = findQuote(useQuotes((s) => s.items), item.text);
   const [text, setText] = useState(item.text);
   return (
     <li className="flex items-start">
@@ -72,7 +78,16 @@ function ExcerptRow({ item, onChange, onRemove }: RowProps) {
           onBlur={() => setText(item.text)} // 清空後離開會回到原本的內容
           className="block field-sizing-content min-h-11 w-full resize-none rounded-lg bg-transparent px-2 py-2 text-base"
         />
-        {item.page !== null && <p className="px-2 pb-2 text-sm text-muted">第 {item.page} 頁</p>}
+        <p className="flex min-h-11 items-center gap-4 px-2 text-sm text-muted">
+          {item.page !== null && <span>第 {item.page} 頁</span>}
+          {quote ? (
+            <Link to={`/quotes?open=${quote.id}`} state={{ canGoBack: true }} className="flex min-h-11 items-center">
+              已收進金句
+            </Link>
+          ) : (
+            <button type="button" onClick={onQuote} className="min-h-11 text-accent">收進金句</button>
+          )}
+        </p>
       </div>
       <button
         type="button"
