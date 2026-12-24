@@ -6,7 +6,9 @@ import { useProjects, useTasks } from '@/core/store';
 import type { Project } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
+import { FocusTime } from '@/ui/FocusTime';
 import { LinkedItems } from '@/ui/LinkedItems';
+import { StartFocusButton } from '@/ui/StartFocusButton';
 import { TagField } from '@/ui/TagPicker';
 import { SubTasks } from '@/ui/task/SubTasks';
 import { showToast } from '@/ui/toast';
@@ -44,6 +46,10 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
           ))}
         </select>
       </label>
+      <div className="flex flex-wrap items-center gap-3">
+        {project.status !== 'done' && <StartFocusButton target={{ taskId: null, projectId: project.id }} />}
+        <FocusTime by="projectId" id={project.id} />
+      </div>
       <SubTasks tasks={tasks} onAdd={(title) => addTask({ title, projectId: project.id })} />
       <TagField value={project.tagIds} onChange={(tagIds) => update(project.id, { tagIds }).catch(report)} />
       <LinkedItems title="來自" items={source} />

@@ -7,7 +7,9 @@ import type { Task } from '@/core/types';
 import { describeWeek, shiftWeek, toWeekKey } from '@/core/utils/date';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
+import { FocusTime } from '@/ui/FocusTime';
 import { LinkedItems } from '@/ui/LinkedItems';
+import { StartFocusButton } from '@/ui/StartFocusButton';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 import { TaskImages } from './TaskImages';
@@ -62,6 +64,13 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
   return (
     <div className="space-y-6" onPaste={onPaste}>
       <AutoSaveText label="標題" value={task.title} onSave={(title) => update(task.id, { title })} />
+
+      {task.status !== 'done' && (
+        <div className="flex flex-wrap items-center gap-3">
+          <StartFocusButton target={{ taskId: task.id, projectId: task.projectId }} />
+          <FocusTime by="taskId" id={task.id} />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <label className="block min-w-0 text-sm">

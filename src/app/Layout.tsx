@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useLoadErrors } from '@/core/store';
 import { openCapture, QuickCapture } from '@/features/capture/QuickCapture';
 import { Toaster } from '@/ui/toast';
+import { FocusLabel, TimerStatus } from './TimerStatus';
 import { InboxCount } from './InboxCount';
 import { ALL_ITEMS, NAV, TAB_PATHS, TABS, type NavItem } from './nav';
 
@@ -16,8 +17,7 @@ export function Layout() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const title = TITLES[pathname];
-    document.title = title ? `${title}｜成長 OS` : '成長 OS';
+    // 大括號不能省：新版瀏覽器的 scrollTo 會回傳 Promise，React 會誤認為清理函式
     window.scrollTo(0, 0);
   }, [pathname]);
 
@@ -28,6 +28,7 @@ export function Layout() {
         <LoadErrors />
         <Outlet />
       </main>
+      <TimerStatus title={TITLES[pathname] ? `${TITLES[pathname]}｜成長 OS` : '成長 OS'} />
       <QuickCapture />
       <Toaster />
       <BottomNav pathname={pathname} />
@@ -94,7 +95,7 @@ function SidebarLink({ item }: { item: NavItem }) {
       }
     >
       <item.icon size={18} aria-hidden className="shrink-0" />
-      <span className="flex-1">{item.label}</span>
+      <span className="flex-1">{item.path === '/focus' ? <FocusLabel label={item.label} /> : item.label}</span>
       {item.path === '/inbox' && <InboxCount />}
     </NavLink>
   );
@@ -114,7 +115,7 @@ function BottomNav({ pathname }: { pathname: string }) {
       className={({ isActive }) => tabClass(isActive)}
     >
       <item.icon size={22} aria-hidden />
-      {item.label}
+      {item.path === '/focus' ? <FocusLabel label={item.label} /> : item.label}
     </NavLink>
   );
 

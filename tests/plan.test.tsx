@@ -9,7 +9,7 @@ import { describeWeek, formatWeekRange, shiftWeek, toWeekKey } from '@/core/util
 beforeEach(async () => {
   localStorage.clear();
   await loadAll();
-  window.scrollTo = vi.fn();
+  window.scrollTo = vi.fn(() => Promise.resolve()) as never; // 新版瀏覽器會回傳 Promise
 });
 afterEach(cleanup);
 

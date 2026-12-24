@@ -23,6 +23,7 @@ npm run build    # 型別檢查並產生正式版本
 | `src/core/repository` | 資料存取介面與 localStorage 實作 |
 | `src/core/store` | 畫面使用的資料 store，更換後端時改這裡 |
 | `src/core/images` | 圖片壓縮與 IndexedDB 儲存 |
+| `src/core/timer` | 蕃茄鐘計時核心 |
 | `src/core/backup` | JSON 匯出、匯入檢查與自動備份 |
 | `src/core/services` | 商業規則，例如標籤不可重名 |
 | `src/ui` | 共用元件：按鈕、抽屜、標籤、搜尋篩選列、提示 |
@@ -39,7 +40,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 6. Quick Capture 與精簡版專案
 - [x] 7. 待辦
 - [x] 8. 週計畫
-- [ ] 9. 蕃茄鐘
+- [x] 9. 蕃茄鐘
 - [ ] 10. 習慣
 - [ ] 11. 今日頁與收尾
 

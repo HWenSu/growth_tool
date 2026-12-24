@@ -14,8 +14,11 @@ export interface CollectionState<T extends BaseEntity, Input> {
   status: 'idle' | 'ready' | 'error';
   error: Error | null;
   load: () => Promise<void>;
-  /** 只需填必要欄位，其餘用預設值 */
-  add: (input: DistributiveOmit<Input, Managed>) => Promise<T>;
+  /**
+   * 只需填必要欄位，其餘用預設值。
+   * 通常不需要指定 id；同一件事可能被多個分頁重複寫入時才指定，相同 id 只會有一筆。
+   */
+  add: (input: DistributiveOmit<Input, Managed>, id?: string) => Promise<T>;
   update: (id: string, patch: Partial<DistributiveOmit<T, Managed>>) => Promise<void>;
   /** 一次更新多筆，例如拖曳排序 */
   updateMany: (patches: { id: string; patch: Partial<DistributiveOmit<T, Managed>> }[]) => Promise<void>;
@@ -73,12 +76,12 @@ export function createCollection<T extends BaseEntity, Input>(
       load,
       updateMany,
       update: (id, patch) => updateMany([{ id, patch }]),
-      add: async (input) => {
+      add: async (input, id = newId(idPrefix)) => {
         const now = new Date().toISOString();
         const item = schema.parse({
-          ...input, id: newId(idPrefix), createdAt: now, updatedAt: now, deletedAt: null,
+          ...input, id, createdAt: now, updatedAt: now, deletedAt: null,
         });
-        await save([...get().items, item], () => repository.upsertMany([item]));
+        await save([...get().items.filter((x) => x.id !== id), item], () => repository.upsertMany([item]));
         return item;
       },
       remove: (id) =>

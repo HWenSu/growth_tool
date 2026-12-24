@@ -7,7 +7,7 @@ import { loadAll } from '@/core/store';
 
 beforeEach(() => {
   localStorage.clear();
-  window.scrollTo = vi.fn();
+  window.scrollTo = vi.fn(() => Promise.resolve()) as never; // 新版瀏覽器會回傳 Promise
 });
 afterEach(cleanup);
 
