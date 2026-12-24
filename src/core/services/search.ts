@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
-import { useGoals, useHabits, useIdeas, useProjects, useTags, useTasks } from '@/core/store';
+import { useArticles, useGoals, useHabits, useIdeas, useProjects, useTags, useTasks } from '@/core/store';
 import { describeWeek } from '@/core/utils/date';
 import { matchesQuery, matchesTags } from '@/core/utils/search';
-import { htmlToText } from '@/core/utils/text';
+import { htmlToText, siteName, urlName } from '@/core/utils/text';
+import { articleStatusLabel } from './articles';
 import { describeFrequency } from './habits';
 import { firstLine } from './links';
 import { projectStatusLabel } from './projects';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea';
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
@@ -15,6 +16,7 @@ export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'goal', label: '目標' },
   { value: 'habit', label: '習慣' },
   { value: 'idea', label: '靈感' },
+  { value: 'article', label: '文章' },
 ];
 
 export interface SearchItem {
@@ -40,6 +42,7 @@ export function useSearchItems(): SearchItem[] {
   const goals = useGoals((s) => s.items);
   const habits = useHabits((s) => s.items);
   const ideas = useIdeas((s) => s.items);
+  const articles = useArticles((s) => s.items);
 
   return useMemo(() => {
     const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
@@ -69,9 +72,14 @@ export function useSearchItems(): SearchItem[] {
           body: i.content.trim().slice(title.length).trim(), info: IDEA_INFO[i.status],
         };
       }),
+      ...articles.map((a): SearchItem => ({
+        ...base(a), type: 'article', title: a.title, to: `/articles?open=${a.id}`,
+        body: [htmlToText(a.noteHtml), urlName(a.url)].filter(Boolean).join('\n'),
+        info: [articleStatusLabel(a.status), siteName(a.url)].filter(Boolean).join('・'),
+      })),
     ];
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [tasks, projects, goals, habits, ideas]);
+  }, [tasks, projects, goals, habits, ideas, articles]);
 }
 
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */

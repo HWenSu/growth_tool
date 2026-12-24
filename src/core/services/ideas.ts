@@ -1,4 +1,5 @@
-import { useIdeas, useLinks, useProjects, useTasks } from '@/core/store';
+import { useArticles, useIdeas, useLinks, useProjects, useTasks } from '@/core/store';
+import { addArticle, parseArticle } from './articles';
 import { firstLine } from './links';
 import { addProject } from './projects';
 import { addTask } from './tasks';
@@ -9,21 +10,29 @@ const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
- * 把靈感轉成待辦或專案：第一行當標題，其餘放進待辦備註。
+ * 把靈感轉成待辦、專案或文章：第一行當標題，其餘放進備註。
  * 靈感原文會保留，並記錄它變成了什麼。回傳復原用的函式。
  */
-export async function convertIdea(id: string, to: 'task' | 'project'): Promise<() => Promise<void>> {
+export async function convertIdea(id: string, to: 'task' | 'project' | 'article'): Promise<() => Promise<void>> {
   const idea = useIdeas.getState().items.find((x) => x.id === id);
   if (!idea) throw new Error('找不到這則靈感。');
 
   const title = firstLine(idea.content);
   const { tagIds } = idea;
   let target;
+  const toNote = (lines: string[]) =>
+    lines.map((line) => line.trim()).filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join('');
   if (to === 'project') {
     target = await addProject({ title, tagIds });
+  } else if (to === 'article') {
+    // 網址可能在任何一行；拿掉網址後的第一行當標題
+    const lines = idea.content.split('\n').map((line) => ({ line, article: parseArticle(line) }));
+    const url = lines.find((l) => l.article)?.article?.url;
+    if (!url) throw new Error('這則靈感裡沒有網址。');
+    const [name = '', ...rest] = lines.map((l) => (l.article?.url === url ? l.article.title : l.line.trim())).filter(Boolean);
+    target = await addArticle({ url, title: name, tagIds, noteHtml: toNote(rest) });
   } else {
-    const rest = idea.content.trim().split('\n').slice(1).map((line) => line.trim()).filter(Boolean);
-    const noteHtml = rest.map((line) => `<p>${escapeHtml(line)}</p>`).join('');
+    const noteHtml = toNote(idea.content.trim().split('\n').slice(1));
     target = await addTask({ title, tagIds, noteHtml });
   }
   const link = await useLinks.getState().add({
@@ -32,7 +41,8 @@ export async function convertIdea(id: string, to: 'task' | 'project'): Promise<(
   await useIdeas.getState().update(id, { status: 'converted' });
 
   return async () => {
-    await (to === 'project' ? useProjects : useTasks).getState().remove(target.id);
+    const store = { project: useProjects, article: useArticles, task: useTasks }[to];
+    await store.getState().remove(target.id);
     await useLinks.getState().remove(link.id);
     await useIdeas.getState().update(id, { status: idea.status });
   };

@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import type { Task } from '@/core/types';
-import { toHttpUrl } from '@/core/utils/text';
+import { toHttpUrl, urlName } from '@/core/utils/text';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { InlineUndo } from '@/ui/InlineUndo';
 
 type TaskLink = Task['links'][number];
 
-/** 沒有取名時，用網域加路徑代替完整網址，比較好讀 */
-const displayName = ({ title, url }: TaskLink) =>
-  title || url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const displayName = ({ title, url }: TaskLink) => title || urlName(url);
 
 export function TaskLinks({ links, onSave }: { links: TaskLink[]; onSave: (links: TaskLink[]) => Promise<void> }) {
   const [removed, setRemoved] = useState<{ link: TaskLink; index: number } | null>(null);

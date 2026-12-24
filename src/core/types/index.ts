@@ -134,6 +134,15 @@ export const ideaSchema = taggable.extend({
   status: z.enum(['inbox', 'kept', 'converted', 'archived']).default('inbox'),
 });
 
+export const articleSchema = taggable.extend({
+  title: z.string().min(1),
+  /** 可以留空，例如紙本文章 */
+  url: z.string().default(''),
+  /** 待讀、精讀、已歸檔 */
+  status: z.enum(['unread', 'reading', 'archived']).default('unread'),
+  noteHtml: z.string().default(''),
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -146,3 +155,4 @@ export type FocusSession = z.infer<typeof focusSessionSchema>;
 export type Habit = z.infer<typeof habitSchema>;
 export type HabitLog = z.infer<typeof habitLogSchema>;
 export type Idea = z.infer<typeof ideaSchema>;
+export type Article = z.infer<typeof articleSchema>;

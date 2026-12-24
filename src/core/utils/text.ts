@@ -20,3 +20,9 @@ export function toHttpUrl(input: string): string | null {
     return null;
   }
 }
+
+/** 用網域加路徑代替完整網址，比較好讀 */
+export const urlName = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+/** 只取網域，例：medium.com */
+export const siteName = (url: string) => urlName(url).split(/[/?#]/)[0]!;

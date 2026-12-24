@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseArticle } from '@/core/services/articles';
 import { convertIdea } from '@/core/services/ideas';
 import { useConvertedTo } from '@/core/services/links';
 import { useIdeas } from '@/core/store';
@@ -12,6 +13,7 @@ import { showToast } from '@/ui/toast';
 export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const hasUrl = idea.content.split('\n').some((line) => parseArticle(line));
   const converted = useConvertedTo('idea', idea.id);
   const { update, remove, restore } = useIdeas.getState();
 
@@ -53,6 +55,11 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
               <Button disabled={busy} onClick={() => act('已轉成專案', () => convertIdea(idea.id, 'project'))}>
                 轉成專案
               </Button>
+              {hasUrl && (
+                <Button disabled={busy} onClick={() => act('已收藏為文章', () => convertIdea(idea.id, 'article'))}>
+                  收藏為文章
+                </Button>
+              )}
             </>
           )}
           {idea.status !== 'kept' && converted.length === 0 && (

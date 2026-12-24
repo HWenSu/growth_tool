@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleCheckBig, FolderKanban, Lightbulb, Repeat, Target, type LucideIcon } from 'lucide-react';
+import { CircleCheckBig, FolderKanban, Lightbulb, Newspaper, Repeat, Target, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { create } from 'zustand';
 import { SEARCH_TYPES, useSearch, useSearchItems, type SearchItem, type SearchType } from '@/core/services/search';
@@ -11,7 +11,7 @@ import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 
 const ICONS: Record<SearchType, LucideIcon> = {
-  task: CircleCheckBig, project: FolderKanban, goal: Target, habit: Repeat, idea: Lightbulb,
+  task: CircleCheckBig, project: FolderKanban, goal: Target, habit: Repeat, idea: Lightbulb, article: Newspaper,
 };
 const PAGE = 30;
 const RECENT = 8;

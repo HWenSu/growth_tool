@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { HashRouter, Route, Routes } from 'react-router';
+import { ArticlesPage } from '@/features/articles/ArticlesPage';
 import { FocusPage } from '@/features/focus/FocusPage';
 import { HabitsPage } from '@/features/habits/HabitsPage';
 import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
@@ -25,6 +26,7 @@ const READY: Record<string, ReactElement> = {
   '/tasks': <TasksPage />,
   '/focus': <FocusPage />,
   '/habits': <HabitsPage />,
+  '/articles': <ArticlesPage />,
   '/tags': <TagsPage />,
   '/settings': <SettingsPage />,
 };
