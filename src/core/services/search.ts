@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useTags, useTasks } from '@/core/store';
+import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useTableRows, useTables, useTags, useTasks } from '@/core/store';
 import { matchesQuery, matchesTags } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
@@ -11,8 +11,9 @@ import { describeFrequency } from './habits';
 import { firstLine } from './links';
 import { describeGoalPeriod, goalPath } from './plan';
 import { projectStatusLabel } from './projects';
+import { rowText, rowTitle } from './tables';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card';
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card' | 'table';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
@@ -26,6 +27,7 @@ export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'qa', label: '問答' },
   { value: 'quote', label: '金句' },
   { value: 'card', label: '語言卡片' },
+  { value: 'table', label: '表格' },
 ];
 
 export interface SearchItem {
@@ -57,6 +59,8 @@ export function useSearchItems(): SearchItem[] {
   const qa = useQa((s) => s.items);
   const quotes = useQuotes((s) => s.items);
   const cards = useCards((s) => s.items);
+  const tables = useTables((s) => s.items);
+  const rows = useTableRows((s) => s.items);
 
   return useMemo(() => {
     const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
@@ -115,9 +119,22 @@ export function useSearchItems(): SearchItem[] {
         ...base(c), type: 'card', title: c.front, to: `/cards?open=${c.id}`,
         body: [c.back, c.example].filter(Boolean).join('\n'), info: cardKindLabel(c.kind),
       })),
+      ...tables.map((t): SearchItem => ({
+        ...base(t), type: 'table', title: t.title, to: `/tables?table=${t.id}`,
+        body: t.columns.map((c) => c.name).join('、'), info: '',
+      })),
+      // 每一列都能單獨找到，標籤沿用所屬的表格；表格已刪除的不列出
+      ...rows.flatMap((r): SearchItem[] => {
+        const table = tables.find((t) => t.id === r.tableId);
+        if (!table) return [];
+        return [{
+          ...base({ ...r, tagIds: table.tagIds }), type: 'table', title: rowTitle(table, r),
+          to: `/tables?table=${table.id}&open=${r.id}`, body: rowText(table, r).replace(/\n+/g, '\n').trim(), info: table.title,
+        }];
+      }),
     ];
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards]);
+  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows]);
 }
 
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */

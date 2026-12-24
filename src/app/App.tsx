@@ -12,6 +12,7 @@ import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { SearchPage } from '@/features/search/SearchPage';
+import { TablesPage } from '@/features/tables/TablesPage';
 import { TagsPage } from '@/features/tags/TagsPage';
 import { TasksPage } from '@/features/tasks/TasksPage';
 import { TodayPage } from '@/features/today/TodayPage';
@@ -37,6 +38,7 @@ const READY: Record<string, ReactElement> = {
   '/qa': <QaPage />,
   '/quotes': <QuotesPage />,
   '/cards': <CardsPage />,
+  '/tables': <TablesPage />,
   '/tags': <TagsPage />,
   '/settings': <SettingsPage />,
 };

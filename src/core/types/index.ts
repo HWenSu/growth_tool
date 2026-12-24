@@ -200,6 +200,31 @@ export const cardSchema = taggable.extend({
   reviewCount: z.number().int().nonnegative().default(0),
 });
 
+export const tableSchema = taggable.extend({
+  title: z.string().min(1),
+  columns: z
+    .array(
+      z.object({
+        id,
+        name: z.string(),
+        type: z.enum(['text', 'number', 'date', 'checkbox', 'select', 'link']),
+        /** 單選的選項；改成別的種類後仍保留，才能改回來 */
+        options: z.array(z.object({ id, label: z.string() })).default([]),
+      }),
+    )
+    .min(1),
+  /** null 代表依加入順序 */
+  sort: z.object({ columnId: id, desc: z.boolean() }).nullable().default(null),
+});
+
+/** 每一列分開存，兩台裝置各自改不同列時才不會互相蓋掉 */
+export const tableRowSchema = baseEntity.extend({
+  tableId: id,
+  /** 欄位 ID 對應的內容，依欄位種類解讀 */
+  cells: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
+  sortOrder,
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -218,3 +243,5 @@ export type Course = z.infer<typeof courseSchema>;
 export type Qa = z.infer<typeof qaSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
 export type Card = z.infer<typeof cardSchema>;
+export type Table = z.infer<typeof tableSchema>;
+export type TableRow = z.infer<typeof tableRowSchema>;
