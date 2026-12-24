@@ -112,6 +112,6 @@ it('專案完成率由待辦即時計算', async () => {
   expect(useTasks.getState().items[0]).toMatchObject({ status: 'todo', completedAt: null });
 
   open(`/projects?open=${project.id}`);
-  fireEvent.click(screen.getByLabelText('A'));
+  fireEvent.click(screen.getByLabelText('完成「A」'));
   await waitFor(() => expect(screen.getAllByText(/50%（1\/2）/).length).toBeGreaterThan(0));
 });

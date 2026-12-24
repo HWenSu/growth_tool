@@ -4,7 +4,7 @@ import type { EntityType } from '@/core/types';
 
 const LABELS: Partial<Record<EntityType, string>> = { idea: '靈感', project: '專案', task: '待辦' };
 /** 已經有頁面可以打開的種類 */
-const PATHS: Partial<Record<EntityType, string>> = { idea: '/ideas', project: '/projects' };
+const PATHS: Partial<Record<EntityType, string>> = { idea: '/ideas', project: '/projects', task: '/tasks' };
 
 export function LinkedItems({ title, items }: { title: string; items: LinkedItem[] }) {
   if (items.length === 0) return null;

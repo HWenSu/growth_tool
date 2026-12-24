@@ -1,0 +1,125 @@
+import { lazy, Suspense, useState, type ClipboardEvent } from 'react';
+import { attachImage } from '@/core/images';
+import { useConvertedFrom } from '@/core/services/links';
+import { PRIORITIES, setTaskStatus, TASK_STATUSES } from '@/core/services/tasks';
+import { useProjects, useTasks } from '@/core/store';
+import type { Task } from '@/core/types';
+import { AutoSaveText } from '@/ui/AutoSaveText';
+import { Button, inputClass } from '@/ui/Button';
+import { LinkedItems } from '@/ui/LinkedItems';
+import { TagField } from '@/ui/TagPicker';
+import { showToast } from '@/ui/toast';
+import { TaskImages } from './TaskImages';
+import { TaskLinks } from './TaskLinks';
+
+// 編輯器檔案較大，打開待辦時才載入
+const RichText = lazy(() => import('@/ui/RichText').then((m) => ({ default: m.RichText })));
+
+export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void }) {
+  const [error, setError] = useState('');
+  const source = useConvertedFrom('task', task.id);
+  // 已完成的專案不列出，除非這個待辦本來就屬於它
+  const projects = useProjects((s) => s.items).filter((p) => p.status !== 'done' || p.id === task.projectId);
+  const { update, remove, restore } = useTasks.getState();
+  const save = async (patch: Parameters<typeof update>[1]) => {
+    try {
+      await update(task.id, patch);
+      setError('');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  /** 在抽屜任何地方貼上截圖，都會加到圖片附件 */
+  const onPaste = async (e: ClipboardEvent) => {
+    const images = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
+    if (images.length === 0 || e.clipboardData.getData('text/plain')) return;
+    e.preventDefault();
+    try {
+      for (const image of images) await attachImage('task', task.id, image);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const removeTask = async () => {
+    try {
+      await remove(task.id);
+      onDone();
+      showToast(`已刪除「${task.title}」`, { label: '復原', run: () => restore(task.id) });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <div className="space-y-6" onPaste={onPaste}>
+      <AutoSaveText label="標題" value={task.title} onSave={(title) => update(task.id, { title })} />
+
+      <div className="grid grid-cols-2 gap-4">
+        <label className="block min-w-0 text-sm">
+          狀態
+          <select
+            value={task.status}
+            onChange={(e) =>
+              setTaskStatus(task.id, e.target.value as Task['status']).catch((err: Error) => setError(err.message))
+            }
+            className={`mt-2 ${inputClass}`}
+          >
+            {TASK_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </label>
+        <label className="block min-w-0 text-sm">
+          優先級
+          <select
+            value={task.priority}
+            onChange={(e) => save({ priority: e.target.value as Task['priority'] })}
+            className={`mt-2 ${inputClass}`}
+          >
+            {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+          </select>
+        </label>
+        <div className="min-w-0">
+          <label className="block text-sm">
+            截止日
+            <input
+              type="date"
+              value={task.dueDate ?? ''}
+              onChange={(e) => save({ dueDate: e.target.value || null })}
+              className={`mt-2 min-w-0 appearance-none ${inputClass}`}
+            />
+          </label>
+          {task.dueDate && (
+            <button type="button" onClick={() => save({ dueDate: null })} className="min-h-9 text-sm text-accent">
+              清除截止日
+            </button>
+          )}
+        </div>
+        <label className="block min-w-0 text-sm">
+          專案
+          <select
+            value={projects.some((p) => p.id === task.projectId) ? task.projectId! : ''}
+            onChange={(e) => save({ projectId: e.target.value || null })}
+            className={`mt-2 ${inputClass}`}
+          >
+            <option value="">無</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <Suspense fallback={<div className="h-48 text-sm text-muted">備註載入中…</div>}>
+        <RichText label="備註" value={task.noteHtml} onSave={(noteHtml) => update(task.id, { noteHtml })} />
+      </Suspense>
+      <TaskLinks links={task.links} onSave={(links) => update(task.id, { links })} />
+      <TaskImages taskId={task.id} />
+      <TagField value={task.tagIds} onChange={(tagIds) => save({ tagIds })} />
+      <LinkedItems title="來自" items={source} />
+
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <Button variant="danger" className="-ml-4" onClick={removeTask}>
+        刪除待辦
+      </Button>
+    </div>
+  );
+}

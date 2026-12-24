@@ -3,6 +3,7 @@ import { HashRouter, Route, Routes } from 'react-router';
 import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { TagsPage } from '@/features/tags/TagsPage';
+import { TasksPage } from '@/features/tasks/TasksPage';
 import { Layout } from './Layout';
 import { ALL_ITEMS } from './nav';
 import { ComingPage, MorePage, NotFoundPage, SettingsPage } from './pages';
@@ -13,6 +14,7 @@ const READY: Record<string, ReactElement> = {
   '/inbox': <InboxPage />,
   '/ideas': <IdeasPage />,
   '/projects': <ProjectsPage />,
+  '/tasks': <TasksPage />,
   '/tags': <TagsPage />,
   '/settings': <SettingsPage />,
 };

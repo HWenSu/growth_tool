@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useConvertedFrom } from '@/core/services/links';
 import { PROJECT_STATUSES, projectProgress } from '@/core/services/projects';
 import { addTask, setTaskDone } from '@/core/services/tasks';
@@ -70,17 +71,23 @@ function ProjectTasks({ projectId, onError }: { projectId: string; onError: (e: 
         <ul className="mt-2">
           {tasks.map((task) => (
             <li key={task.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+              <div className="flex min-h-11 items-center">
                 <input
                   type="checkbox"
+                  aria-label={`完成「${task.title}」`}
                   checked={task.status === 'done'}
                   onChange={(e) => setTaskDone(task.id, e.target.checked).catch(onError)}
-                  className="size-5 shrink-0 accent-accent"
+                  className="mr-1 size-5 shrink-0 accent-accent"
                 />
-                <span className={`min-w-0 break-words ${task.status === 'done' ? 'text-muted line-through' : ''}`}>
+                <Link
+                  to={`/tasks?open=${task.id}`}
+                  className={`flex min-h-11 min-w-0 flex-1 items-center px-2 break-words hover:underline ${
+                    task.status === 'done' ? 'text-muted line-through' : ''
+                  }`}
+                >
                   {task.title}
-                </span>
-              </label>
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

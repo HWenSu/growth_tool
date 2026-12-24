@@ -1,4 +1,4 @@
-import { createStore, delMany, entries, get, set, setMany } from 'idb-keyval';
+import { createStore, delMany, entries, get, keys, set, setMany } from 'idb-keyval';
 import { StorageFullError } from '@/core/repository/types';
 import { useAttachments } from '@/core/store';
 import type { Attachment, EntityType } from '@/core/types';
@@ -28,8 +28,9 @@ export async function attachImage(ownerType: EntityType, ownerId: string, file: 
 /** 讀取本機圖片；找不到時回傳 undefined */
 export const readImage = (ref: string) => get<Blob>(ref, store);
 
-/** 以下供備份使用 */
+/** 以下供備份與清理使用 */
 export const readAllImages = () => entries<string, Blob>(store);
+export const readImageRefs = () => keys<string>(store);
 export const writeImages = (images: [string, Blob][]) =>
   setMany(images, store).catch((error) => {
     throw toStorageError(error);
