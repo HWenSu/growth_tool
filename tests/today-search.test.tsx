@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
 import { addHabit, setHabitDone } from '@/core/services/habits';
 import { captureIdea } from '@/core/services/ideas';
-import { addWeekGoal } from '@/core/services/plan';
+import { addGoal } from '@/core/services/plan';
 import { addTask, setTaskDone } from '@/core/services/tasks';
 import { todayHabits, todayTasks } from '@/core/services/today';
 import { loadAll, useHabitLogs, useHabits, useProjects, useTags, useTasks } from '@/core/store';
@@ -61,7 +61,7 @@ describe('今日', () => {
 
   it('可以新增、完成待辦與打卡', async () => {
     await addHabit('讀書');
-    await addWeekGoal('完成作品集', '2026-W52');
+    await addGoal('完成作品集', 'week', '2026-W52');
     await captureIdea('一個想法');
     open('/');
     fireEvent.change(screen.getByLabelText('新增今天的待辦'), { target: { value: '寄信' } });
@@ -86,7 +86,7 @@ describe('全域搜尋', () => {
     const tag = await useTags.getState().add({ name: '設計' });
     await addTask({ title: '買咖啡', noteHtml: '<p>順便問 <strong>Figma</strong> 教學 &amp; 配色</p>', tagIds: [tag.id] });
     await useProjects.getState().add({ title: 'Figma 外掛' });
-    await addWeekGoal('學會 figma 變數', '2026-W51');
+    await addGoal('學會 figma 變數', 'week', '2026-W51');
     const h = await addHabit('練習 Figma');
     await setHabitDone(h.id, TODAY, true);
     await captureIdea('第一行\n內文提到 figma');

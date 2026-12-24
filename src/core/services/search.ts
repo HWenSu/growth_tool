@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useTags, useTasks } from '@/core/store';
-import { describeWeek } from '@/core/utils/date';
 import { matchesQuery, matchesTags } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
@@ -10,6 +9,7 @@ import { courseStatusLabel } from './courses';
 import { isAnswered } from './qa';
 import { describeFrequency } from './habits';
 import { firstLine } from './links';
+import { describeGoalPeriod, goalPath } from './plan';
 import { projectStatusLabel } from './projects';
 
 export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card';
@@ -70,10 +70,9 @@ export function useSearchItems(): SearchItem[] {
         ...base(p), type: 'project', title: p.title, to: `/projects?open=${p.id}`,
         body: [...p.milestones.map((m) => m.title), htmlToText(p.noteHtml)].join('\n').trim(), info: projectStatusLabel(p.status),
       })),
-      // 年、月目標還沒有頁面可以打開
-      ...goals.filter((g) => g.period === 'week').map((g): SearchItem => ({
-        ...base(g), type: 'goal', title: g.title, to: `/plan?week=${g.periodKey}&open=${g.id}`,
-        body: g.keyResults.map((k) => k.title).join('\n'), info: describeWeek(g.periodKey),
+      ...goals.map((g): SearchItem => ({
+        ...base(g), type: 'goal', title: g.title, to: goalPath(g),
+        body: g.keyResults.map((k) => k.title).join('\n'), info: describeGoalPeriod(g),
       })),
       ...habits.map((h): SearchItem => ({
         ...base(h), type: 'habit', title: h.title, to: `/habits?open=${h.id}`,

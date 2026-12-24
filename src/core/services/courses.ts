@@ -1,5 +1,6 @@
 import { useCourses } from '@/core/store';
 import type { Course } from '@/core/types';
+import { toDateKey } from '@/core/utils/date';
 import { newId } from '@/core/utils/id';
 import { urlName } from '@/core/utils/text';
 import { parseArticleInput, sameUrl } from './articles';
@@ -21,6 +22,13 @@ const getCourse = (id: string) => {
 };
 
 export const findCourseByUrl = (courses: Course[], url: string) => courses.find((c) => c.url && sameUrl(c.url, url));
+
+/** 標為學完時記下日期；改回來不會清掉，誤點也不會遺失 */
+export const setCourseStatus = async (id: string, status: Course['status']) =>
+  useCourses.getState().update(id, {
+    status,
+    ...(status === 'done' && { finishedOn: getCourse(id).finishedOn ?? toDateKey() }),
+  });
 
 /** 可以只打名稱、只貼網址，或名稱與網址一起貼 */
 export async function addCourse(text: string): Promise<Course> {

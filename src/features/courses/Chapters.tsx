@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import { addChapters, chapterProgress, editChapters, setChapterDone, type Chapter } from '@/core/services/courses';
-import { useCourses } from '@/core/store';
+import { addChapters, chapterProgress, editChapters, setChapterDone, setCourseStatus, type Chapter } from '@/core/services/courses';
 import type { Course } from '@/core/types';
 import { Button, inputClass } from '@/ui/Button';
 import { InlineUndo } from '@/ui/InlineUndo';
@@ -86,7 +85,7 @@ export function Chapters({ course }: { course: Course }) {
         <Button
           variant="primary"
           className="mt-3"
-          onClick={() => run(useCourses.getState().update(course.id, { status: 'done' }))}
+          onClick={() => run(setCourseStatus(course.id, 'done'))}
         >
           標為學完
         </Button>

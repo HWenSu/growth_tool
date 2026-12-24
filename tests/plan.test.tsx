@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
-import { addWeekGoal, goalPercent, moveGoalToNextWeek } from '@/core/services/plan';
+import { addGoal, goalPercent, moveGoalToNextWeek } from '@/core/services/plan';
 import { addTask, setTaskDone } from '@/core/services/tasks';
 import { loadAll, useGoals, useTasks } from '@/core/store';
 import { describeWeek, formatWeekRange, shiftWeek, toWeekKey } from '@/core/utils/date';
@@ -36,7 +36,7 @@ it('週次計算：跨年、範圍與說法', () => {
 });
 
 it('目標進度：關鍵成果優先，否則看待辦', async () => {
-  const g = await addWeekGoal('讀書', week);
+  const g = await addGoal('讀書', 'week', week);
   const tasks = () => useTasks.getState().items;
   expect(goalPercent(goal(), tasks())).toBeNull();
   const a = await addTask({ title: 'A', goalId: g.id });
@@ -101,7 +101,7 @@ it('切換週次；網址亂填時回到本週', () => {
 });
 
 it('目標延到下一週時，未完成的待辦一起移動', async () => {
-  const g = await addWeekGoal('目標', week);
+  const g = await addGoal('目標', 'week', week);
   await addTask({ title: '未完成', goalId: g.id, plannedWeek: week });
   await addTask({ title: '其他', plannedWeek: week });
   const undo = await moveGoalToNextWeek(goal());
@@ -114,7 +114,7 @@ it('目標延到下一週時，未完成的待辦一起移動', async () => {
 });
 
 it('關鍵成果：新增、更新數字、忽略無效輸入', async () => {
-  const g = await addWeekGoal('讀書', week);
+  const g = await addGoal('讀書', 'week', week);
   open(`/plan?open=${g.id}`);
   const drawer = within(screen.getByRole('dialog'));
   const fill = (label: string, value: string) => fireEvent.change(drawer.getByLabelText(label), { target: { value } });

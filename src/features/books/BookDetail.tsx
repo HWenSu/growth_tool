@@ -4,6 +4,7 @@ import { useBooks } from '@/core/store';
 import type { Book } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
+import { DateField } from '@/ui/DateField';
 import { NumberField } from '@/ui/NumberField';
 import { Progress } from '@/ui/Progress';
 import { Segmented } from '@/ui/Segmented';
@@ -99,19 +100,5 @@ export function BookDetail({ book, onDone }: { book: Book; onDone: () => void })
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button variant="danger" className="-ml-4" onClick={removeBook}>刪除這本書</Button>
     </div>
-  );
-}
-
-function DateField({ label, value, onChange }: { label: string; value: string | null; onChange: (value: string | null) => void }) {
-  return (
-    <label className="block max-w-48 min-w-0 flex-1 text-sm">
-      {label}
-      <input
-        type="date"
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value || null)}
-        className={`mt-2 min-w-0 appearance-none ${inputClass}`}
-      />
-    </label>
   );
 }

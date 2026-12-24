@@ -77,7 +77,7 @@ export const projectSchema = taggable.extend({
   goalId: id.nullable().default(null),
   status: z.enum(['idea', 'planned', 'active', 'paused', 'done']).default('planned'),
   milestones: z
-    .array(z.object({ id, title: z.string(), dueDate: dateKey.nullable(), done: z.boolean() }))
+    .array(z.object({ id, title: z.string(), dueDate: dateKey.nullable(), done: z.boolean(), doneOn: dateKey.nullable().default(null) }))
     .default([]),
   noteHtml: z.string().default(''),
   sortOrder,
@@ -164,6 +164,7 @@ export const courseSchema = taggable.extend({
   url: z.string().default(''),
   /** 想學、在學、學完 */
   status: z.enum(['want', 'learning', 'done']).default('want'),
+  finishedOn: dateKey.nullable().default(null),
   chapters: z.array(z.object({ id, title: z.string(), done: z.boolean() })).default([]),
   /** 放在別處的學習筆記，例如 Notion 或 Figma */
   links: z.array(z.object({ title: z.string(), url: z.string() })).default([]),

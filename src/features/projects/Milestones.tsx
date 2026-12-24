@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { sortMilestones, type Milestone } from '@/core/services/milestones';
-import { describeDue } from '@/core/utils/date';
+import { describeDue, toDateKey } from '@/core/utils/date';
 import { newId } from '@/core/utils/id';
 import { inputClass } from '@/ui/Button';
 import { DueLabel } from '@/ui/DueLabel';
@@ -53,7 +53,7 @@ export function Milestones({ items, onSave }: { items: Milestone[]; onSave: (ite
         <QuickAddForm
           label="新里程碑"
           variant="secondary"
-          onAdd={(title) => onSave([...items, { id: newId('ms'), title, dueDate: null, done: false }])}
+          onAdd={(title) => onSave([...items, { id: newId('ms'), title, dueDate: null, done: false, doneOn: null }])}
         />
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
@@ -76,7 +76,7 @@ function MilestoneRow({ milestone: m, onChange, onRemove }: RowProps) {
           <input
             type="checkbox"
             checked={m.done}
-            onChange={(e) => onChange({ done: e.target.checked })}
+            onChange={(e) => onChange({ done: e.target.checked, doneOn: e.target.checked ? toDateKey() : null })}
             aria-label={`達成「${m.title}」`}
             className="size-5 accent-accent"
           />

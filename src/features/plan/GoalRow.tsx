@@ -4,8 +4,8 @@ import type { Goal, Task } from '@/core/types';
 import { TagLabels } from '@/ui/TagLabels';
 import { showToast } from '@/ui/toast';
 
-export function GoalRow({ goal, tasks, onOpen }: { goal: Goal; tasks: Task[]; onOpen: () => void }) {
-  const percent = goalPercent(goal, tasks);
+export function GoalRow({ goal, goals, tasks, onOpen }: { goal: Goal; goals: Goal[]; tasks: Task[]; onOpen: () => void }) {
+  const percent = goalPercent(goal, tasks, goals);
   const closed = goal.status !== 'active';
   const toggle = (done: boolean) =>
     useGoals

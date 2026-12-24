@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState } from 'react';
-import { COURSE_STATUSES, findCourseByUrl } from '@/core/services/courses';
+import { COURSE_STATUSES, findCourseByUrl, setCourseStatus } from '@/core/services/courses';
 import { useCourses } from '@/core/store';
 import type { Course } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button } from '@/ui/Button';
+import { DateField } from '@/ui/DateField';
 import { LinkList } from '@/ui/LinkList';
 import { Segmented } from '@/ui/Segmented';
 import { TagField } from '@/ui/TagPicker';
@@ -43,8 +44,13 @@ export function CourseDetail({ course, onDone }: { course: Course; onDone: () =>
           label="狀態"
           options={COURSE_STATUSES}
           value={course.status}
-          onChange={(status) => void update(course.id, { status }).catch(report)}
+          onChange={(status) => void setCourseStatus(course.id, status).catch(report)}
         />
+        {course.status === 'done' && (
+          <div className="mt-3 flex">
+            <DateField label="學完日" value={course.finishedOn} onChange={(finishedOn) => update(course.id, { finishedOn }).catch(report)} />
+          </div>
+        )}
       </section>
       <Chapters course={course} />
       <LinkList title="學習筆記連結" links={course.links} onSave={(links) => update(course.id, { links })} />

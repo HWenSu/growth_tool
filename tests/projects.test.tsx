@@ -28,7 +28,7 @@ const open = (path = '/projects') => {
   render(<App />);
 };
 const get = (title: string) => useProjects.getState().items.find((p) => p.title === title)!;
-const ms = (title: string, dueDate: string | null, done = false): Milestone => ({ id: `ms_${title}`, title, dueDate, done });
+const ms = (title: string, dueDate: string | null, done = false): Milestone => ({ id: `ms_${title}`, title, dueDate, done, doneOn: null });
 const project = (status: Project['status'], milestones: Milestone[]) =>
   projectSchema.parse({ id: status, title: status, status, milestones, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' });
 
