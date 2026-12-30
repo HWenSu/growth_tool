@@ -1,10 +1,11 @@
-const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
+export const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
 
 /** 關鍵字以空白分隔，全部出現才算符合；忽略大小寫與全半形 */
-export function matchesQuery(text: string, query: string): boolean {
-  const target = normalize(text);
-  return normalize(query).split(/\s+/).every((word) => target.includes(word));
-}
+export const matchesQuery = (text: string, query: string) => matchesNormalized(normalize(text), query);
+
+/** text 已經用 normalize 處理過，適合反覆搜尋同一批內容 */
+export const matchesNormalized = (text: string, query: string) =>
+  normalize(query).split(/\s+/).every((word) => text.includes(word));
 
 /** 選了多個標籤時，必須全部符合 */
 export const matchesTags = (tagIds: string[], selected: string[]) =>

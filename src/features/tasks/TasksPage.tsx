@@ -7,6 +7,7 @@ import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { Segmented } from '@/ui/Segmented';
 import { SyncButton } from '@/ui/SyncButton';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { useToday } from '@/ui/useToday';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
 import { TaskList } from '@/ui/task/TaskList';
@@ -35,13 +36,14 @@ export function TasksPage() {
     done: tasks.filter((t) => t.status === 'done'),
   };
   const projectTitle = (id: string | null) => projects.find((p) => p.id === id)?.title ?? '';
-  const { filtered, bar } = useListFilter(views[view], tags, (t) =>
+  const { filtered, filterKey, bar } = useListFilter(views[view], tags, (t) =>
     [t.title, htmlToText(t.noteHtml), projectTitle(t.projectId), ...t.links.flatMap((l) => [l.title, l.url])].join('\n'),
   );
   const shown =
     view === 'done'
       ? [...filtered].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
       : sortTasks(filtered, sort);
+  const { visible, more } = useShowMore(shown, `${view} ${sort} ${filterKey}`, '件');
 
   return (
     <div className="max-w-2xl">
@@ -93,7 +95,10 @@ export function TasksPage() {
           </div>
           <div className="mt-4">
             {shown.length > 0 ? (
-              <TaskList tasks={shown} sortable={view !== 'done' && sort === 'manual'} onOpen={open} />
+              <>
+                <TaskList tasks={visible} sortable={view !== 'done' && sort === 'manual'} onOpen={open} />
+                {more}
+              </>
             ) : (
               <p className="mt-6 text-muted">{views[view].length === 0 ? EMPTY[view] : '沒有符合的待辦。'}</p>
             )}

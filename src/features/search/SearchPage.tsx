@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleCheckBig, FolderKanban, BookOpen, GraduationCap, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, NotebookPen, Quote, Repeat, Table2, Target, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { create } from 'zustand';
@@ -40,8 +40,9 @@ export function SearchPage() {
   // 選取中的標籤若已被刪除就不再套用
   const activeTags = useMemo(() => tagIds.filter((id) => tags.some((t) => t.id === id)), [tagIds, tags]);
 
-  const found = useSearch(items, query, activeTags);
-  const searching = query.trim() !== '' || activeTags.length > 0;
+  const search = useDeferredValue(query); // 打字不用等結果
+  const found = useSearch(items, search, activeTags);
+  const searching = search.trim() !== '' || activeTags.length > 0;
   const results = type === 'all' ? found : found.filter((i) => i.type === type);
 
   const change = (patch: Partial<ReturnType<typeof useSearchState.getState>>) => {
@@ -80,7 +81,7 @@ export function SearchPage() {
           <p role="status" className={results.length > 0 ? 'sr-only' : 'mt-6 text-muted'}>
             {results.length > 0 ? `找到 ${results.length} 筆` : found.length > 0 ? '這個種類沒有符合的內容。' : '找不到符合的內容，換個關鍵字試試。'}
           </p>
-          <Results items={results.slice(0, limit)} query={query} />
+          <Results items={results.slice(0, limit)} query={search} />
           {results.length > limit && (
             <button type="button" onClick={() => setLimit(limit + PAGE)} className="mt-2 min-h-11 text-sm text-accent">
               再顯示 {Math.min(PAGE, results.length - limit)} 筆

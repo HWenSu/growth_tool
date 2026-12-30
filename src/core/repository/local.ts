@@ -9,6 +9,8 @@ const FORMAT_VERSION = 1;
 /** 把一種資料存成 localStorage 裡的一個 key */
 export class LocalRepository<T extends BaseEntity> implements Repository<T> {
   private readonly key: string;
+  /** 上次讀寫的內容。沒有被改過就不用重新解析整份資料，存檔才不會越來越慢 */
+  private cache: { raw: string; items: T[] } | null = null;
   private readonly file: z.ZodType<{ version: number; items: T[] }>;
 
   constructor(
@@ -21,7 +23,7 @@ export class LocalRepository<T extends BaseEntity> implements Repository<T> {
 
   async list({ includeDeleted = false } = {}): Promise<T[]> {
     const items = this.read();
-    return includeDeleted ? items : items.filter((item) => item.deletedAt === null);
+    return includeDeleted ? [...items] : items.filter((item) => item.deletedAt === null);
   }
 
   async upsertMany(items: T[]): Promise<void> {
@@ -59,15 +61,20 @@ export class LocalRepository<T extends BaseEntity> implements Repository<T> {
   private read(): T[] {
     const raw = localStorage.getItem(this.key);
     if (raw === null) return [];
+    if (raw === this.cache?.raw) return this.cache.items;
     try {
-      return this.file.parse(JSON.parse(raw)).items;
+      const { items } = this.file.parse(JSON.parse(raw));
+      this.cache = { raw, items };
+      return items;
     } catch (error) {
       throw new DataUnreadableError(this.collection, raw, error);
     }
   }
 
   private write(items: T[]): void {
-    setItem(this.key, serialize(items));
+    const raw = serialize(items);
+    setItem(this.key, raw);
+    this.cache = { raw, items };
   }
 }
 

@@ -9,12 +9,16 @@ export const totalSeconds = (sessions: FocusSession[]) => sessions.reduce((sum, 
 
 export const sessionsOn = (sessions: FocusSession[], dateKey: string) => sessions.filter((s) => dayOf(s) === dateKey);
 
+export const sessionsIn = (sessions: FocusSession[], dateKeys: string[]) => sessions.filter((s) => dateKeys.includes(dayOf(s)));
+
 /** 一週七天，每天的專注秒數（週一到週日） */
 export function weekByDay(sessions: FocusSession[], weekKey: string): { date: string; seconds: number }[] {
   const start = weekStart(weekKey);
+  const totals = new Map<string, number>();
+  for (const s of sessions) totals.set(dayOf(s), (totals.get(dayOf(s)) ?? 0) + s.focusedSeconds);
   return Array.from({ length: 7 }, (_, i) => {
     const date = toDateKey(addDays(start, i));
-    return { date, seconds: totalSeconds(sessionsOn(sessions, date)) };
+    return { date, seconds: totals.get(date) ?? 0 };
   });
 }
 

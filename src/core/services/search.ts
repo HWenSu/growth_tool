@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useReviews, useTableRows, useTables, useTags, useTasks } from '@/core/store';
-import { matchesQuery, matchesTags } from '@/core/utils/search';
+import { matchesNormalized, matchesTags, normalize } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
 import { bookStatusLabel } from './books';
@@ -147,15 +147,20 @@ export function useSearchItems(): SearchItem[] {
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */
 export function useSearch(items: SearchItem[], query: string, tagIds: string[]): SearchItem[] {
   const tags = useTags((s) => s.items);
-  return useMemo(() => {
+  // 內容只整理一次，每打一個字不用重來
+  const targets = useMemo(() => {
     const names = new Map(tags.map((t) => [t.id, t.name]));
-    const found = items.filter(
-      (i) =>
-        matchesTags(i.tagIds, tagIds) &&
-        matchesQuery([i.title, i.body, ...i.tagIds.map((id) => names.get(id) ?? '')].join('\n'), query),
-    );
-    if (!query.trim()) return found;
-    const inTitle = found.filter((i) => matchesQuery(i.title, query));
-    return [...inTitle, ...found.filter((i) => !inTitle.includes(i))];
-  }, [items, query, tagIds, tags]);
+    return items.map((item) => ({
+      item,
+      title: normalize(item.title),
+      all: normalize([item.title, item.body, ...item.tagIds.map((id) => names.get(id) ?? '')].join('\n')),
+    }));
+  }, [items, tags]);
+  return useMemo(() => {
+    const found = targets.filter((t) => matchesTags(t.item.tagIds, tagIds) && matchesNormalized(t.all, query));
+    if (!query.trim()) return found.map((t) => t.item);
+    const inTitle = found.filter((t) => matchesNormalized(t.title, query));
+    const first = new Set(inTitle);
+    return [...inTitle, ...found.filter((t) => !first.has(t))].map((t) => t.item);
+  }, [targets, query, tagIds]);
 }

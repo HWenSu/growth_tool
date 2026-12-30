@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { sortTags } from '@/core/services/tags';
 import type { Tag } from '@/core/types';
@@ -12,6 +12,7 @@ const COLLAPSED_COUNT = 8;
 export function useListFilter<T>(items: T[], tags: Tag[], text: (item: T) => string) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
+  const search = useDeferredValue(query); // 資料很多時，打字不用等清單更新
   const tagIdsOf = (item: T) => (item as { tagIds?: string[] }).tagIds ?? [];
 
   // 只列出這份列表用得到的標籤，選了一定有結果
@@ -23,10 +24,12 @@ export function useListFilter<T>(items: T[], tags: Tag[], text: (item: T) => str
   const active = selected.filter((id) => available.some((t) => t.id === id));
 
   const filtered = items.filter(
-    (item) => matchesQuery(text(item), query) && matchesTags(tagIdsOf(item), active),
+    (item) => matchesTags(tagIdsOf(item), active) && (!search.trim() || matchesQuery(text(item), search)),
   );
   return {
     filtered,
+    /** 目前的篩選條件，交給 useShowMore 判斷是否從頭顯示 */
+    filterKey: `${search} ${active.join()}`,
     isFiltering: query.trim() !== '' || active.length > 0,
     bar: { query, onQueryChange: setQuery, tags: available, selected: active, onSelectedChange: setSelected },
   };

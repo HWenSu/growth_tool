@@ -9,6 +9,7 @@ import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { QaDetail } from './QaDetail';
 
 type View = 'all' | 'open' | 'answered';
@@ -32,10 +33,11 @@ export function QaPage() {
   const { openId, open, close } = useOpenItem();
   const opened = items.find((q) => q.id === openId);
   const by = (v: View) => (v === 'all' ? items : items.filter((q) => isAnswered(q) === (v === 'answered')));
-  const { filtered, isFiltering, bar } = useListFilter(by(view), tags, (q) =>
+  const { filtered, filterKey, isFiltering, bar } = useListFilter(by(view), tags, (q) =>
     [q.question, htmlToText(q.answerHtml), ...q.links.flatMap((l) => [l.title, l.url])].join('\n'),
   );
   const newestFirst = [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { visible, more } = useShowMore(newestFirst, `${view} ${filterKey}`);
 
   const add = async (question: string) => {
     await addQa({ question });
@@ -66,15 +68,18 @@ export function QaPage() {
           {newestFirst.length === 0 ? (
             <p className="mt-6 text-muted">{isFiltering ? '沒有符合的問答。' : EMPTY[view]}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
-              {newestFirst.map((q) => (
-                <li key={q.id}>
-                  <button type="button" onClick={() => open(q.id)} className="block min-h-12 w-full px-4 py-3 text-left">
-                    <QaRow qa={q} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+                {visible.map((q) => (
+                  <li key={q.id}>
+                    <button type="button" onClick={() => open(q.id)} className="block min-h-12 w-full px-4 py-3 text-left">
+                      <QaRow qa={q} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {more}
+            </>
           )}
         </>
       )}

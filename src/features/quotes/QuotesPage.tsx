@@ -7,6 +7,7 @@ import { Drawer } from '@/ui/Drawer';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { QuoteDetail } from './QuoteDetail';
 
 export function QuotesPage() {
@@ -14,8 +15,9 @@ export function QuotesPage() {
   const tags = useTags((s) => s.items);
   const { openId, open, close } = useOpenItem();
   const opened = quotes.find((q) => q.id === openId);
-  const { filtered, bar } = useListFilter(quotes, tags, (q) => [q.text, q.source, htmlToText(q.noteHtml)].join('\n'));
+  const { filtered, filterKey, bar } = useListFilter(quotes, tags, (q) => [q.text, q.source, htmlToText(q.noteHtml)].join('\n'));
   const newestFirst = [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { visible, more } = useShowMore(newestFirst, filterKey);
 
   return (
     <div className="max-w-2xl">
@@ -31,19 +33,22 @@ export function QuotesPage() {
           {newestFirst.length === 0 ? (
             <p className="mt-6 text-muted">沒有符合的金句。</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
-              {newestFirst.map((q) => (
-                <li key={q.id}>
-                  <button type="button" onClick={() => open(q.id)} className="block min-h-12 w-full px-4 py-4 text-left">
-                    <span className="line-clamp-6 leading-relaxed break-words whitespace-pre-line">{q.text}</span>
-                    <span className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-muted empty:hidden">
-                      {q.source && <span className="min-w-0 break-words">{q.source}</span>}
-                      <TagLabels tagIds={q.tagIds} />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+                {visible.map((q) => (
+                  <li key={q.id}>
+                    <button type="button" onClick={() => open(q.id)} className="block min-h-12 w-full px-4 py-4 text-left">
+                      <span className="line-clamp-6 leading-relaxed break-words whitespace-pre-line">{q.text}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-muted empty:hidden">
+                        {q.source && <span className="min-w-0 break-words">{q.source}</span>}
+                        <TagLabels tagIds={q.tagIds} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {more}
+            </>
           )}
         </>
       )}

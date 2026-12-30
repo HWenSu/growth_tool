@@ -10,6 +10,7 @@ import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { CourseDetail } from './CourseDetail';
 
 const EMPTY: Record<Course['status'], string> = {
@@ -25,10 +26,11 @@ export function CoursesPage() {
   const [view, setView] = useState<Course['status']>(() => (by('learning').length > 0 ? 'learning' : 'want'));
   const { openId, open, close } = useOpenItem();
   const opened = courses.find((c) => c.id === openId);
-  const { filtered, isFiltering, bar } = useListFilter(by(view), tags, (c) =>
+  const { filtered, filterKey, isFiltering, bar } = useListFilter(by(view), tags, (c) =>
     [c.title, c.url, htmlToText(c.noteHtml), ...c.chapters.map((x) => x.title), ...c.links.map((l) => l.title)].join('\n'),
   );
   const shown = sortCourses(filtered, view);
+  const { visible, more } = useShowMore(shown, `${view} ${filterKey}`);
 
   const add = async (text: string) => {
     await addCourse(text);
@@ -59,15 +61,18 @@ export function CoursesPage() {
           {shown.length === 0 ? (
             <p className="mt-6 text-muted">{isFiltering ? '沒有符合的課程。' : EMPTY[view]}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
-              {shown.map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => open(c.id)} className="block min-h-12 w-full px-4 py-3 text-left">
-                    <CourseRow course={c} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+                {visible.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => open(c.id)} className="block min-h-12 w-full px-4 py-3 text-left">
+                      <CourseRow course={c} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {more}
+            </>
           )}
         </>
       )}

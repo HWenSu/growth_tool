@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { X } from 'lucide-react';
-import { byProject, formatDuration, sessionsOn, totalSeconds, weekByDay } from '@/core/services/focus';
+import { byProject, formatDuration, sessionsIn, sessionsOn, totalSeconds, weekByDay } from '@/core/services/focus';
 import { useFocusSessions, useProjects, useTasks } from '@/core/store';
 import { weekOf } from '@/core/utils/date';
 import { showToast } from '@/ui/toast';
@@ -19,7 +19,7 @@ export function FocusStats() {
   }
 
   const days = weekByDay(sessions, weekOf(today));
-  const weekSessions = days.flatMap((d) => sessionsOn(sessions, d.date));
+  const weekSessions = sessionsIn(sessions, days.map((d) => d.date));
   const todaySessions = sessionsOn(sessions, today).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const projectTotals = byProject(weekSessions);
   const projectName = (id: string | null) => projects.find((p) => p.id === id)?.title;

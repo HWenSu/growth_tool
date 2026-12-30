@@ -10,6 +10,7 @@ import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { ArticleDetail } from './ArticleDetail';
 
 type View = Article['status'] | 'all';
@@ -28,8 +29,9 @@ export function ArticlesPage() {
   const { openId, open, close } = useOpenItem();
   const opened = articles.find((a) => a.id === openId);
   const by = (v: View) => (v === 'all' ? articles : articles.filter((a) => a.status === v));
-  const { filtered, isFiltering, bar } = useListFilter(by(view), tags, (a) => [a.title, a.url, htmlToText(a.noteHtml)].join('\n'));
+  const { filtered, filterKey, isFiltering, bar } = useListFilter(by(view), tags, (a) => [a.title, a.url, htmlToText(a.noteHtml)].join('\n'));
   const newestFirst = [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { visible, more } = useShowMore(newestFirst, `${view} ${filterKey}`);
 
   const add = async (text: string) => {
     const input = parseArticleInput(text);
@@ -62,11 +64,14 @@ export function ArticlesPage() {
           {newestFirst.length === 0 ? (
             <p className="mt-6 text-muted">{isFiltering ? '沒有符合的文章。' : EMPTY[view]}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
-              {newestFirst.map((a) => (
-                <ArticleRow key={a.id} article={a} showStatus={view === 'all'} onOpen={() => open(a.id)} />
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+                {visible.map((a) => (
+                  <ArticleRow key={a.id} article={a} showStatus={view === 'all'} onOpen={() => open(a.id)} />
+                ))}
+              </ul>
+              {more}
+            </>
           )}
         </>
       )}

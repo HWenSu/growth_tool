@@ -77,11 +77,11 @@ export function Review({ period, periodKey }: { period: Period; periodKey: strin
   return (
     <>
       <Section title="回顧">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <dl className={`grid grid-cols-2 gap-3 ${tiles.length === 4 ? '' : 'sm:grid-cols-3'}`}>
           {tiles.map((t) => (
             <div key={t.key} className="rounded-xl border border-line bg-surface p-4">
               <dt className="text-sm text-muted">{t.label}</dt>
-              <dd className="mt-1 text-xl font-semibold">{t.format(now[t.key])}</dd>
+              <dd className="mt-1 text-xl font-semibold break-keep">{t.format(now[t.key])}</dd>
               {comparable && (
                 <dd className="mt-1 text-sm text-muted">
                   {period === 'month' ? '前一個月' : '前一年'} {t.format(before[t.key])}

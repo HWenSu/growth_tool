@@ -9,6 +9,7 @@ import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { useToday } from '@/ui/useToday';
 import { CardDetail } from './CardDetail';
 import { Review } from './Review';
@@ -32,8 +33,9 @@ function CardList() {
   const { openId, open, close } = useOpenItem();
   const opened = cards.find((c) => c.id === openId);
   const by = (v: View) => (v === 'all' ? cards : cards.filter((c) => c.kind === v));
-  const { filtered, isFiltering, bar } = useListFilter(by(view), tags, (c) => [c.front, c.back, c.example].join('\n'));
+  const { filtered, filterKey, isFiltering, bar } = useListFilter(by(view), tags, (c) => [c.front, c.back, c.example].join('\n'));
   const newestFirst = [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { visible, more } = useShowMore(newestFirst, `${view} ${filterKey}`);
   const due = dueCards(cards, today).length;
 
   return (
@@ -64,20 +66,23 @@ function CardList() {
           {newestFirst.length === 0 ? (
             <p className="mt-6 text-muted">{isFiltering || view === 'all' ? '沒有符合的卡片。' : `還沒有${cardKindLabel(view)}卡片。`}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
-              {newestFirst.map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => open(c.id)} className="block min-h-12 w-full px-4 py-3 text-left">
-                    <span className="block break-words">{c.front}</span>
-                    {c.back && <span className="mt-1 line-clamp-2 text-sm break-words text-muted">{c.back}</span>}
-                    <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-                      <span className={isDue(c, today) && c.dueOn !== null ? 'text-warning' : ''}>{describeReview(c, today)}</span>
-                      <TagLabels tagIds={c.tagIds} />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+                {visible.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => open(c.id)} className="block min-h-12 w-full px-4 py-3 text-left">
+                      <span className="block break-words">{c.front}</span>
+                      {c.back && <span className="mt-1 line-clamp-2 text-sm break-words text-muted">{c.back}</span>}
+                      <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                        <span className={isDue(c, today) && c.dueOn !== null ? 'text-warning' : ''}>{describeReview(c, today)}</span>
+                        <TagLabels tagIds={c.tagIds} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {more}
+            </>
           )}
         </>
       )}

@@ -98,24 +98,15 @@ export function TodayPage() {
             </Section>
           )}
           <WeekGoals week={week} tasks={tasks} />
-          {cardsDue > 0 && (
-            <Link to="/cards?review=1" className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
-              有 {cardsDue} 張語言卡片要複習
-              <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
-            </Link>
-          )}
-          {review && (
-            <Link to={reviewPath(review)} className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
-              寫下{/^\d/.test(review.label) ? ' ' : ''}{review.label}的回顧
-              <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
-            </Link>
-          )}
-          {inbox > 0 && (
-            <Link to="/inbox" className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
-              收件匣有 {inbox} 則待整理
-              <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
-            </Link>
-          )}
+          <div className="space-y-3 empty:hidden">
+            {cardsDue > 0 && <Reminder to="/cards?review=1">有 {cardsDue} 張語言卡片要複習</Reminder>}
+            {review && (
+              <Reminder to={reviewPath(review)}>
+                寫下{/^\d/.test(review.label) ? ' ' : ''}{review.label}的回顧
+              </Reminder>
+            )}
+            {inbox > 0 && <Reminder to="/inbox">收件匣有 {inbox} 則待整理</Reminder>}
+          </div>
           <Revisit today={today} />
         </div>
       </div>
@@ -205,5 +196,14 @@ function WeekGoals({ week, tasks }: { week: string; tasks: Task[] }) {
         </ul>
       )}
     </Section>
+  );
+}
+
+function Reminder({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
+      <span>{children}</span>
+      <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
+    </Link>
   );
 }

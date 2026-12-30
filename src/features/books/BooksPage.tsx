@@ -11,6 +11,7 @@ import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { useToday } from '@/ui/useToday';
 import { BookDetail } from './BookDetail';
 
@@ -28,10 +29,11 @@ export function BooksPage() {
   const [view, setView] = useState<Book['status']>(() => (by('reading').length > 0 ? 'reading' : 'want'));
   const { openId, open, close } = useOpenItem();
   const opened = books.find((b) => b.id === openId);
-  const { filtered, isFiltering, bar } = useListFilter(by(view), tags, (b) =>
+  const { filtered, filterKey, isFiltering, bar } = useListFilter(by(view), tags, (b) =>
     [b.title, b.author, htmlToText(b.noteHtml), ...b.excerpts.map((x) => x.text)].join('\n'),
   );
   const shown = sortBooks(filtered, view);
+  const { visible, more } = useShowMore(shown, `${view} ${filterKey}`);
 
   const add = async (title: string) => {
     await addBook(title);
@@ -65,15 +67,18 @@ export function BooksPage() {
           {shown.length === 0 ? (
             <p className="mt-6 text-muted">{isFiltering ? '沒有符合的書。' : EMPTY[view]}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
-              {shown.map((b) => (
-                <li key={b.id}>
-                  <button type="button" onClick={() => open(b.id)} className="block min-h-12 w-full px-4 py-3 text-left">
-                    <BookRow book={b} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+                {visible.map((b) => (
+                  <li key={b.id}>
+                    <button type="button" onClick={() => open(b.id)} className="block min-h-12 w-full px-4 py-3 text-left">
+                      <BookRow book={b} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {more}
+            </>
           )}
         </>
       )}

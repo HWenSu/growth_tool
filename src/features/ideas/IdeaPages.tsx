@@ -7,6 +7,7 @@ import { FilterBar, useListFilter } from '@/ui/FilterBar';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 import { useOpenItem } from '@/ui/useOpenItem';
+import { useShowMore } from '@/ui/useShowMore';
 import { IdeaDetail } from './IdeaDetail';
 
 /** 收件匣：還沒整理的靈感 */
@@ -54,11 +55,12 @@ export function IdeasPage() {
 function IdeaList({ ideas, empty }: { ideas: Idea[]; empty: string }) {
   const all = useIdeas((s) => s.items);
   const tags = useTags((s) => s.items);
-  const { filtered, bar } = useListFilter(ideas, tags, (i) => i.content);
+  const { filtered, filterKey, bar } = useListFilter(ideas, tags, (i) => i.content);
   const { openId, open, close } = useOpenItem();
   // 從全部靈感裡找，這樣其他模組連過來時不受目前篩選影響
   const opened = all.find((i) => i.id === openId);
   const newestFirst = [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { visible, more } = useShowMore(newestFirst, filterKey);
 
   return (
     <>
@@ -72,19 +74,22 @@ function IdeaList({ ideas, empty }: { ideas: Idea[]; empty: string }) {
           {newestFirst.length === 0 ? (
             <p className="mt-6 text-muted">沒有符合的靈感。</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
-              {newestFirst.map((idea) => (
-                <li key={idea.id}>
-                  <button type="button" onClick={() => open(idea.id)} className="block w-full px-4 py-3 text-left">
-                    <span className="line-clamp-3 break-words whitespace-pre-line">{idea.content}</span>
-                    <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted">
-                      <time dateTime={idea.createdAt}>{formatWhen(idea.createdAt)}</time>
-                      <TagLabels tagIds={idea.tagIds} />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+                {visible.map((idea) => (
+                  <li key={idea.id}>
+                    <button type="button" onClick={() => open(idea.id)} className="block w-full px-4 py-3 text-left">
+                      <span className="line-clamp-3 break-words whitespace-pre-line">{idea.content}</span>
+                      <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted">
+                        <time dateTime={idea.createdAt}>{formatWhen(idea.createdAt)}</time>
+                        <TagLabels tagIds={idea.tagIds} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {more}
+            </>
           )}
         </>
       )}
