@@ -10,6 +10,7 @@ export interface BatchPatch {
   plannedWeek?: string | null;
   projectId?: string | null;
   priority?: Task['priority'];
+  estimateMinutes?: number | null;
   addTags?: string[];
   removeTags?: string[];
 }
@@ -30,8 +31,8 @@ export async function changeTasks(tasks: Task[], { addTags = [], removeTags = []
   );
   return () =>
     updateMany(
-      tasks.map(({ id, dueDate, repeat, plannedWeek, projectId, priority, tagIds }) => ({
-        id, patch: { dueDate, repeat, plannedWeek, projectId, priority, tagIds },
+      tasks.map(({ id, dueDate, repeat, plannedWeek, projectId, priority, estimateMinutes, tagIds }) => ({
+        id, patch: { dueDate, repeat, plannedWeek, projectId, priority, estimateMinutes, tagIds },
       })),
     );
 }

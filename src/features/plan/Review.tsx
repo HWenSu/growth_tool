@@ -11,6 +11,7 @@ import { BarChart } from '@/ui/BarChart';
 import { MilestoneList } from '@/ui/MilestoneList';
 import { Progress } from '@/ui/Progress';
 import { useToday } from '@/ui/useToday';
+import { EstimateReview } from './EstimateReview';
 
 const count = (unit: string) => (value: number) => `${value} ${unit}`;
 
@@ -128,6 +129,7 @@ export function Review({ period, periodKey }: { period: Period; periodKey: strin
         </details>
       )}
 
+      <EstimateReview periodKey={periodKey} />
       {habitRows.length > 0 && (
         <Section title="習慣">
           <ul className="divide-y divide-line rounded-xl border border-line bg-surface">

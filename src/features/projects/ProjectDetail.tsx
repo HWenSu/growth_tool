@@ -7,7 +7,6 @@ import { useProjects, useTasks } from '@/core/store';
 import type { Project } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
-import { FocusTime } from '@/ui/FocusTime';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { StartFocusButton } from '@/ui/StartFocusButton';
 import { RelatedItems } from '@/ui/RelatedItems';
@@ -16,6 +15,7 @@ import { SubTasks } from '@/ui/task/SubTasks';
 import { showToast } from '@/ui/toast';
 import { CaseStudy } from './CaseStudy';
 import { Milestones } from './Milestones';
+import { ProjectTime } from './ProjectTime';
 
 // 編輯器檔案較大，打開專案時才載入
 const RichText = lazy(() => import('@/ui/RichText').then((m) => ({ default: m.RichText })));
@@ -70,12 +70,10 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
           ))}
         </select>
       </label>
-      <div className="flex flex-wrap items-center gap-3">
-        {project.status !== 'done' && <StartFocusButton target={{ taskId: null, projectId: project.id }} />}
-        <FocusTime by="projectId" id={project.id} />
-      </div>
+      {project.status !== 'done' && <StartFocusButton target={{ taskId: null, projectId: project.id }} />}
       <Milestones items={project.milestones} onSave={(milestones) => update(project.id, { milestones })} />
       <SubTasks tasks={tasks} defaults={{ projectId: project.id }} />
+      <ProjectTime projectId={project.id} tasks={tasks} />
       <Suspense fallback={<div className="h-48 text-sm text-muted">備註載入中…</div>}>
         <RichText label="備註" value={project.noteHtml} onSave={(noteHtml) => update(project.id, { noteHtml })} />
       </Suspense>

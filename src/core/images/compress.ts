@@ -11,7 +11,7 @@ export function fitWithin(width: number, height: number, maxEdge = MAX_EDGE) {
 }
 
 /** 把手機照片縮小並轉成 JPEG；GIF 保留原檔以免失去動畫 */
-export async function compressImage(file: Blob): Promise<Blob> {
+export async function compressImage(file: Blob, maxEdge = MAX_EDGE): Promise<Blob> {
   if (file.type === 'image/gif') return file;
 
   let bitmap: ImageBitmap;
@@ -21,7 +21,7 @@ export async function compressImage(file: Blob): Promise<Blob> {
     throw new Error('這個瀏覽器無法開啟此圖片，請改用 JPG 或 PNG。', { cause: error });
   }
 
-  const { width, height } = fitWithin(bitmap.width, bitmap.height);
+  const { width, height } = fitWithin(bitmap.width, bitmap.height, maxEdge);
   const resized = width !== bitmap.width;
   const canvas = document.createElement('canvas');
   canvas.width = width;

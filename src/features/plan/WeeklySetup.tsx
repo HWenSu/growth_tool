@@ -10,6 +10,7 @@ import type { Idea, Task } from '@/core/types';
 import { describeWeek, formatWeekRange, shiftWeek, weekDates } from '@/core/utils/date';
 import { Button } from '@/ui/Button';
 import { Drawer } from '@/ui/Drawer';
+import { EstimateTotal } from '@/ui/EstimateTotal';
 import { MilestoneList } from '@/ui/MilestoneList';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
@@ -256,7 +257,10 @@ function ScheduleStep({ week, planned, tasks, onOpen }: { week: string; planned:
         <TaskQuickAdd label="新增到這一週" variant="secondary" defaults={{ plannedWeek: week }} />
       </div>
       {planned.length > 0 ? (
-        <div className="mt-4"><TaskList tasks={planned} sortable onOpen={onOpen} /></div>
+        <div className="mt-4">
+          <EstimateTotal tasks={planned} />
+          <div className="mt-2"><TaskList tasks={planned} sortable onOpen={onOpen} /></div>
+        </div>
       ) : (
         <p className="mt-4 text-muted">這一週還沒有安排待辦。從下面挑幾件，或直接新增。</p>
       )}

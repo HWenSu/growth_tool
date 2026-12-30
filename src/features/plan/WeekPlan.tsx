@@ -7,6 +7,7 @@ import type { Task } from '@/core/types';
 import { describeWeek, formatWeekRange, shiftWeek, weekOf } from '@/core/utils/date';
 import { Button } from '@/ui/Button';
 import { Drawer } from '@/ui/Drawer';
+import { EstimateTotal } from '@/ui/EstimateTotal';
 import { HabitDrawer } from '@/ui/habit/HabitDrawer';
 import { HabitWeekList } from '@/ui/habit/HabitWeekList';
 import { MilestoneList } from '@/ui/MilestoneList';
@@ -91,6 +92,7 @@ export function WeekPlan() {
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">待辦</h2>
+        <EstimateTotal tasks={open} />
         <div className="mt-3">
           <TaskQuickAdd label="新增到這一週" variant="secondary" defaults={{ plannedWeek: week }} />
         </div>

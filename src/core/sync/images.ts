@@ -45,7 +45,8 @@ export async function syncImages(config: SyncConfig, state: SyncState, save: () 
   const expired = new Set(findExpired(attachments as Attachment[], deletedAtById));
   const stored = new Set(await readImageRefs());
 
-  for (const { ref } of attachments) {
+  // 多筆紀錄可能共用同一張圖片，只處理一次
+  for (const ref of new Set(attachments.map((a) => a.ref))) {
     if (!isCurrent()) return;
     if (stored.has(ref)) {
       if (state.images.includes(ref)) continue;

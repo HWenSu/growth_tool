@@ -5,6 +5,8 @@ import { htmlToText } from '@/core/utils/text';
 import { formatDuration, totalSeconds } from './focus';
 
 export type CaseField = 'background' | 'role' | 'process' | 'outcome' | 'reflection';
+/** 圖片可以放的位置：封面或任何一段 */
+export type CaseSection = CaseField | 'cover';
 export type CaseContent = Record<CaseField, string>;
 
 /** auto：沒有改過時，內容會跟著專案更新 */
@@ -68,8 +70,25 @@ export async function saveCase(projectId: string, field: CaseField, text: string
   else await add({ projectId, [field]: text }, `case_${projectId}`);
 }
 
-export const toMarkdown = (title: string, content: CaseContent): string =>
-  [
-    `# ${title}`,
-    ...CASE_FIELDS.flatMap(({ field, label }) => (content[field].trim() ? [`## ${label}\n\n${content[field].trim()}`] : [])),
-  ].join('\n\n') + '\n';
+/** path 是圖片在壓縮檔裡的位置 */
+export interface PlacedImage {
+  section: CaseSection;
+  caption: string;
+  path: string;
+}
+
+const imageLine = ({ caption, path }: PlacedImage) => `![${caption.replace(/[\\[\]]/g, '\\$&')}](${path})`;
+
+export const toMarkdown = (title: string, content: CaseContent, images: PlacedImage[] = []): string => {
+  const linesOf = (section: CaseSection) => images.filter((i) => i.section === section).map(imageLine);
+  return (
+    [
+      `# ${title}`,
+      ...linesOf('cover'),
+      ...CASE_FIELDS.flatMap(({ field, label }) => {
+        const parts = [content[field].trim(), ...linesOf(field)].filter(Boolean);
+        return parts.length > 0 ? [`## ${label}`, ...parts] : [];
+      }),
+    ].join('\n\n') + '\n'
+  );
+};

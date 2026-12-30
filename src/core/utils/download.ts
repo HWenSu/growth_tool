@@ -1,6 +1,8 @@
-/** 把文字存成檔案 */
-export function downloadText(text: string, name: string, type = 'text/markdown'): void {
-  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+export const downloadText = (text: string, name: string, type = 'text/markdown') =>
+  downloadBlob(new Blob([text], { type: `${type};charset=utf-8` }), name);
+
+export function downloadBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = name;

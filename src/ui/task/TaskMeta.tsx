@@ -1,4 +1,5 @@
 import { Image, Link2, NotebookText, Repeat } from 'lucide-react';
+import { formatDuration } from '@/core/services/focus';
 import { findRepeat } from '@/core/services/repeat';
 import { useAttachments, useProjects } from '@/core/store';
 import type { Task } from '@/core/types';
@@ -28,6 +29,7 @@ export function TaskMeta({ task }: { task: Task }) {
         <span className="inline-flex items-center gap-1"><Repeat size={14} aria-hidden />{findRepeat(task.repeat)?.label ?? '重複'}</span>
       )}
       {priority && open && <span className={priority.className}>{priority.label}</span>}
+      {task.estimateMinutes && open && <span>預估 {formatDuration(task.estimateMinutes * 60)}</span>}
       {projectTitle && <span className="min-w-0 truncate">{projectTitle}</span>}
       <TagLabels tagIds={task.tagIds} />
       {task.noteHtml && <NotebookText size={14} role="img" aria-label="有備註" />}

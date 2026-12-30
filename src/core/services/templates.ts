@@ -11,7 +11,7 @@ export type TemplateItem = ProjectTemplate['items'][number];
 type Kind = TemplateItem['kind'];
 
 const item = (kind: Kind, title: string, day: number | null, extra: Partial<TemplateItem> = {}): TemplateItem => ({
-  id: newId('ti'), kind, title, day, priority: 'none', tagIds: [], ...extra,
+  id: newId('ti'), kind, title, day, priority: 'none', estimateMinutes: null, tagIds: [], ...extra,
 });
 
 /** 依天數排列；沒有日期的放最後，同一天時里程碑在後 */
@@ -68,7 +68,7 @@ export async function saveAsTemplate(project: Project): Promise<ProjectTemplate>
     project.title,
     [
       ...project.milestones.map((m) => item('milestone', m.title, dayOf(m.dueDate))),
-      ...tasks.map((t) => item('task', t.title, dayOf(t.dueDate), { priority: t.priority, tagIds: t.tagIds })),
+      ...tasks.map((t) => item('task', t.title, dayOf(t.dueDate), { priority: t.priority, estimateMinutes: t.estimateMinutes, tagIds: t.tagIds })),
     ],
     project.tagIds,
   );
@@ -93,7 +93,7 @@ export async function createFromTemplate(
     const first = nextSortOrder(existing);
     tasks = await addMany(
       items.filter((i) => i.kind === 'task').map((i, index) => ({
-        title: i.title, priority: i.priority, tagIds: i.tagIds, projectId: project.id,
+        title: i.title, priority: i.priority, estimateMinutes: i.estimateMinutes, tagIds: i.tagIds, projectId: project.id,
         dueDate: dateOf(i.day, start, skipWeekend), sortOrder: first + index,
       })),
     );

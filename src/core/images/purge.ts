@@ -13,9 +13,10 @@ export function findExpired(
 ): string[] {
   const limit = subDays(now, KEEP_DAYS).toISOString();
   const expired = (deletedAt: string | null | undefined) => !!deletedAt && deletedAt < limit;
-  return attachments
-    .filter((a) => a.storage === 'local' && (expired(a.deletedAt) || expired(deletedAtById.get(a.ownerId))))
-    .map((a) => a.ref);
+  const gone = (a: Attachment) => expired(a.deletedAt) || expired(deletedAtById.get(a.ownerId));
+  // 案例會共用待辦的圖片，只要還有一處在用就留著
+  const inUse = new Set(attachments.filter((a) => !gone(a)).map((a) => a.ref));
+  return attachments.filter((a) => a.storage === 'local' && gone(a) && !inUse.has(a.ref)).map((a) => a.ref);
 }
 
 /** 啟動時釋放圖片空間。任何資料讀不出來就整個跳過，寧可多佔空間也不誤刪 */

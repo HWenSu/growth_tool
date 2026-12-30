@@ -37,10 +37,10 @@ async function addNext(task: Task): Promise<Task | null> {
   const existing = items.find((t) => t.id === id);
   if (existing) return existing;
   const isWeekGoal = useGoals.getState().items.find((g) => g.id === task.goalId)?.period === 'week';
-  const { title, priority, projectId, noteHtml, links, tagIds, repeat } = task;
+  const { title, priority, projectId, estimateMinutes, noteHtml, links, tagIds, repeat } = task;
   return add(
     {
-      title, priority, projectId, noteHtml, links, tagIds, dueDate,
+      title, priority, projectId, estimateMinutes, noteHtml, links, tagIds, dueDate,
       repeat: { ...repeat, day: repeat.every === 'month' ? repeatDay(repeat, task.dueDate) : null },
       plannedWeek: task.plannedWeek ? weekOf(dueDate) : null,
       goalId: isWeekGoal ? null : task.goalId, // 週目標只屬於那一週

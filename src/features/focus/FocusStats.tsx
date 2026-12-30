@@ -39,7 +39,7 @@ export function FocusStats() {
         ) : (
           <>
             <p className="mt-1 text-muted">
-              {formatDuration(totalSeconds(todaySessions))}，完成 {todaySessions.filter((s) => s.result === 'completed').length} 輪
+              {formatDuration(totalSeconds(todaySessions))}，完成 {todaySessions.filter((s) => s.result === 'completed' && !s.manual).length} 輪
             </p>
             <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
               {todaySessions.map((s) => {
@@ -52,6 +52,7 @@ export function FocusStats() {
                     </span>
                     <span className="shrink-0 text-sm text-muted">
                       {formatDuration(s.focusedSeconds)}
+                      {s.manual && '，補記'}
                       {s.result === 'interrupted' && '，提早結束'}
                     </span>
                     <button

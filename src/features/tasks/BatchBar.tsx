@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { changeTasks, removeTasks, setTasksDone, type BatchPatch } from '@/core/services/taskBatch';
+import { DURATIONS } from '@/core/services/estimates';
+import { formatDuration } from '@/core/services/focus';
 import { PRIORITIES } from '@/core/services/tasks';
 import { sortTags } from '@/core/services/tags';
 import { useProjects, useTags } from '@/core/store';
@@ -79,6 +81,7 @@ function BatchForm({ tasks, today, busy, onApply }: { tasks: Task[]; today: stri
   const [week, setWeek] = useState(KEEP);
   const [project, setProject] = useState(KEEP);
   const [priority, setPriority] = useState(KEEP);
+  const [estimate, setEstimate] = useState(KEEP);
   const [addTags, setAddTags] = useState<string[]>([]);
   const [removeTags, setRemoveTags] = useState<string[]>([]);
 
@@ -90,6 +93,7 @@ function BatchForm({ tasks, today, busy, onApply }: { tasks: Task[]; today: stri
     ...(week !== KEEP && { plannedWeek: week || null }),
     ...(project !== KEEP && { projectId: project || null }),
     ...(priority !== KEEP && { priority: priority as Task['priority'] }),
+    ...(estimate !== KEEP && { estimateMinutes: Number(estimate) || null }),
     ...(addTags.length > 0 && { addTags }),
     ...(removeTags.length > 0 && { removeTags }),
   };
@@ -123,6 +127,9 @@ function BatchForm({ tasks, today, busy, onApply }: { tasks: Task[]; today: stri
           { value: thisWeek, label: '本週' }, { value: shiftWeek(thisWeek, 1), label: '下週' }, { value: '', label: '取消安排' },
         ])}
         {field('優先級', priority, setPriority, PRIORITIES)}
+        {field('預估時間', estimate, setEstimate, [
+          ...DURATIONS.map((m) => ({ value: String(m), label: formatDuration(m * 60) })), { value: '', label: '清除' },
+        ])}
       </div>
       {losesRepeat && <p className="text-sm text-warning">清除截止日後，選取的重複待辦會停止重複。</p>}
       {field('專案', project, setProject, [{ value: '', label: '無' }, ...projects.map((p) => ({ value: p.id, label: p.title }))])}

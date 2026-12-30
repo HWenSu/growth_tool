@@ -51,6 +51,10 @@ export const attachmentSchema = baseEntity.extend({
   /** local：ref 是 IndexedDB 的 key；remote：ref 是雲端網址 */
   storage: z.enum(['local', 'remote']),
   ref: z.string().min(1),
+  /** 以下只有作品集案例的圖片使用：說明、放在哪一段、順序 */
+  caption: z.string().default(''),
+  section: z.string().nullable().default(null),
+  sortOrder,
 });
 
 // ── 計畫與執行 ─────────────────────────
@@ -93,6 +97,7 @@ export const taskSchema = taggable.extend({
   plannedWeek: weekKey.nullable().default(null),
   projectId: id.nullable().default(null),
   goalId: id.nullable().default(null),
+  estimateMinutes: z.number().int().positive().nullable().default(null),
   noteHtml: z.string().default(''),
   links: z.array(z.object({ title: z.string(), url: z.string() })).default([]),
   /** 完成後自動建立下一次；day 是每月重複時原本的日期 */
@@ -117,6 +122,8 @@ export const focusSessionSchema = baseEntity.extend({
   /** 已扣除暫停時間 */
   focusedSeconds: z.number().int().nonnegative(),
   result: z.enum(['completed', 'interrupted']),
+  /** 事後補記，不是用計時器記的 */
+  manual: z.boolean().default(false),
 });
 
 export const habitSchema = taggable.extend({
@@ -256,6 +263,7 @@ export const projectTemplateSchema = taggable.extend({
         title: z.string(),
         day: z.number().int().positive().nullable().default(null),
         priority: z.enum(['high', 'medium', 'low', 'none']).default('none'),
+        estimateMinutes: z.number().int().positive().nullable().default(null),
         tagIds: z.array(id).default([]),
       }),
     )
