@@ -64,6 +64,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 5. 待辦批次操作（`src/core/services/taskBatch.ts`）
 - [x] 6. 預估與實際時數（`src/core/services/estimates.ts`）
 - [x] 7. 作品集案例圖片（`src/core/services/caseImages.ts`）
+- [x] 8. 靈感圖庫（`src/core/services/imageIdeas.ts`）
 
 ## Phase 4 進度
 

@@ -9,11 +9,12 @@ import { describeDue, describeWeek, shiftWeek, toDateKey, toWeekKey } from '@/co
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
 import { LinkList } from '@/ui/LinkList';
+import { ImageAttachments } from '@/ui/ImageAttachments';
+import { imageFilesOf } from '@/ui/imageFiles';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { StartFocusButton } from '@/ui/StartFocusButton';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
-import { TaskImages } from './TaskImages';
 import { TaskTime } from './TaskTime';
 
 // 編輯器檔案較大，打開待辦時才載入
@@ -44,8 +45,8 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
 
   /** 在抽屜任何地方貼上截圖，都會加到圖片附件 */
   const onPaste = async (e: ClipboardEvent) => {
-    const images = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
-    if (images.length === 0 || e.clipboardData.getData('text/plain')) return;
+    const images = imageFilesOf(e.clipboardData);
+    if (images.length === 0) return;
     e.preventDefault();
     try {
       for (const image of images) await attachImage('task', task.id, image);
@@ -165,7 +166,7 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
         <RichText label="備註" value={task.noteHtml} onSave={(noteHtml) => update(task.id, { noteHtml })} />
       </Suspense>
       <LinkList title="參考連結" links={task.links} onSave={(links) => update(task.id, { links })} />
-      <TaskImages taskId={task.id} />
+      <ImageAttachments ownerId={task.id} onAttach={(file) => attachImage('task', task.id, file)} />
       <TagField value={task.tagIds} onChange={(tagIds) => save({ tagIds })} />
       <LinkedItems title="來自" items={source} />
 

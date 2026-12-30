@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useState, type ClipboardEvent } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { parseArticle } from '@/core/services/articles';
 import { convertIdea } from '@/core/services/ideas';
+import { attachAll, attachIdeaImage } from '@/core/services/imageIdeas';
 import { useConvertedTo, useInspiredBy } from '@/core/services/links';
-import { useIdeas } from '@/core/store';
+import { useAttachments, useIdeas } from '@/core/store';
 import type { Idea } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button } from '@/ui/Button';
+import { ImageAttachments } from '@/ui/ImageAttachments';
+import { imageFilesOf } from '@/ui/imageFiles';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
@@ -14,7 +18,9 @@ import { showToast } from '@/ui/toast';
 export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const hasUrl = idea.content.split('\n').some((line) => parseArticle(line));
+  const url = parseArticle(idea.content)?.url;
+  // 有圖片時圖片放最上面。只在打開時決定，加入第一張時版面才不會跳動
+  const [imageFirst] = useState(() => useAttachments.getState().items.some((a) => a.ownerId === idea.id));
   const inspiredBy = useInspiredBy('idea', idea.id);
   const converted = useConvertedTo('idea', idea.id);
   const { update, remove, restore } = useIdeas.getState();
@@ -37,9 +43,27 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
       return () => update(idea.id, { status: idea.status });
     });
 
+  const onPaste = async (e: ClipboardEvent) => {
+    const files = imageFilesOf(e.clipboardData);
+    if (files.length === 0) return;
+    e.preventDefault();
+    setError((await attachAll(idea.id, files)).errors.join('\n'));
+  };
+  const images = <ImageAttachments large ownerId={idea.id} onAttach={(file) => attachIdeaImage(idea.id, file)} />;
+
   return (
-    <div className="space-y-6">
-      <AutoSaveText label="內容" multiline value={idea.content} onSave={(content) => update(idea.id, { content })} />
+    <div className="space-y-6" onPaste={onPaste}>
+      {imageFirst && images}
+      <div>
+        <AutoSaveText label="內容" multiline compact={imageFirst} value={idea.content} onSave={(content) => update(idea.id, { content })} />
+        {url && (
+          <a href={url} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-accent">
+            <ExternalLink size={16} aria-hidden />
+            開啟連結
+          </a>
+        )}
+      </div>
+      {!imageFirst && images}
       <TagField
         value={idea.tagIds}
         onChange={(tagIds) => update(idea.id, { tagIds }).catch((e: Error) => setError(e.message))}
@@ -64,7 +88,7 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
               <Button disabled={busy} onClick={() => act('已收進金句', () => convertIdea(idea.id, 'quote'))}>
                 收進金句
               </Button>
-              {hasUrl && (
+              {url && (
                 <Button disabled={busy} onClick={() => act('已收藏為文章', () => convertIdea(idea.id, 'article'))}>
                   收藏為文章
                 </Button>

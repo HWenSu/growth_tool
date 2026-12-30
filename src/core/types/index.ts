@@ -55,6 +55,9 @@ export const attachmentSchema = baseEntity.extend({
   caption: z.string().default(''),
   section: z.string().nullable().default(null),
   sortOrder,
+  /** 圖片尺寸，載入前就能先留好位置 */
+  width: z.number().positive().nullable().default(null),
+  height: z.number().positive().nullable().default(null),
 });
 
 // ── 計畫與執行 ─────────────────────────

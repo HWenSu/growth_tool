@@ -3,10 +3,12 @@ import { StorageFullError } from '@/core/repository/types';
 import { useAttachments } from '@/core/store';
 import type { Attachment, EntityType } from '@/core/types';
 import { newId } from '@/core/utils/id';
-import { compressImage } from './compress';
+import { compressImage, type Fit } from './compress';
 
 // 圖片存在 IndexedDB：localStorage 只有約 5MB，幾張照片就會滿
 const store = createStore('growth-os-images', 'images');
+// 圖庫用的小圖，隨時可以重做，所以不備份也不同步
+const thumbs = createStore('growth-os-thumbs', 'thumbs');
 
 /**
  * 壓縮圖片並附加到某筆資料。
@@ -16,9 +18,9 @@ export async function attachImage(
   ownerType: EntityType, ownerId: string, file: File,
   /** 存檔當下才計算，一次加入多張時順序才會正確 */
   extra: () => Partial<Pick<Attachment, 'section' | 'sortOrder'>> = () => ({}),
-  maxEdge?: number,
+  fit?: Fit,
 ): Promise<Attachment> {
-  const blob = await compressImage(file, maxEdge);
+  const { blob, width, height } = await compressImage(file, fit);
   const ref = newId('img');
   try {
     await set(ref, blob, store);
@@ -26,7 +28,7 @@ export async function attachImage(
     throw toStorageError(error);
   }
   return useAttachments.getState().add({
-    ownerType, ownerId, name: file.name, mimeType: blob.type, storage: 'local', ref, ...extra(),
+    ownerType, ownerId, name: file.name, mimeType: blob.type, storage: 'local', ref, width, height, ...extra(),
   });
 }
 
@@ -40,7 +42,13 @@ export const writeImages = (images: [string, Blob][]) =>
   setMany(images, store).catch((error) => {
     throw toStorageError(error);
   });
-export const deleteImages = (refs: string[]) => delMany(refs, store);
+export const deleteImages = async (refs: string[]) => {
+  await delMany(refs, store);
+  await delMany(refs, thumbs).catch(() => {}); // 小圖清不掉只是多佔一點空間
+};
+
+export const readThumb = (ref: string) => get<Blob>(ref, thumbs);
+export const writeThumb = (ref: string, blob: Blob) => set(ref, blob, thumbs);
 
 /** 把 IndexedDB 的空間不足錯誤換成看得懂的訊息 */
 export function toStorageError(error: unknown) {

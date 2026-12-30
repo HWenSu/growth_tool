@@ -1,14 +1,21 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { ImagePlus, X } from 'lucide-react';
-import { attachImage } from '@/core/images';
 import { useAttachments } from '@/core/store';
 import type { Attachment } from '@/core/types';
 import { Button } from '@/ui/Button';
 import { InlineUndo } from '@/ui/InlineUndo';
 import { ImageViewer, StoredImage } from '@/ui/StoredImage';
 
-export function TaskImages({ taskId }: { taskId: string }) {
-  const images = useAttachments((s) => s.items).filter((a) => a.ownerId === taskId);
+interface Props {
+  ownerId: string;
+  onAttach: (file: File) => Promise<unknown>;
+  /** 圖片是主角時放大顯示，否則排成小格子 */
+  large?: boolean;
+}
+
+/** 某筆資料的圖片附件：加入、放大、移除 */
+export function ImageAttachments({ ownerId, onAttach, large = false }: Props) {
+  const images = useAttachments((s) => s.items).filter((a) => a.ownerId === ownerId);
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -24,7 +31,7 @@ export function TaskImages({ taskId }: { taskId: string }) {
     setError('');
     // 逐張處理：其中一張失敗，其他張仍會加入
     for (const file of files) {
-      await attachImage('task', taskId, file).catch((err: Error) => setError(`${file.name}：${err.message}`));
+      await onAttach(file).catch((err: Error) => setError(`${file.name}：${err.message}`));
     }
     setBusy(false);
   };
@@ -33,16 +40,16 @@ export function TaskImages({ taskId }: { taskId: string }) {
     <section>
       <h3 className="text-sm">圖片</h3>
       {images.length > 0 && (
-        <ul className="mt-2 grid grid-cols-3 gap-2">
+        <ul className={`mt-2 grid gap-2 ${large ? '' : 'grid-cols-3'}`}>
           {images.map((image) => (
             <li key={image.id} className="relative">
               <button
                 type="button"
                 onClick={() => setViewing(image)}
                 aria-label={`放大 ${image.name}`}
-                className="block aspect-square w-full overflow-hidden rounded-lg border border-line bg-raised"
+                className={`block w-full overflow-hidden rounded-lg border border-line bg-raised ${large ? 'min-h-24' : 'aspect-square'}`}
               >
-                <StoredImage image={image} className="size-full object-cover" />
+                <StoredImage image={image} className={large ? 'max-h-[60dvh] w-full object-cover object-top' : 'size-full object-cover'} />
               </button>
               <button
                 type="button"

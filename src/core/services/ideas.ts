@@ -1,6 +1,7 @@
-import { useArticles, useIdeas, useLinks, useProjects, useQa, useQuotes, useTasks } from '@/core/store';
+import { useArticles, useAttachments, useIdeas, useLinks, useProjects, useQa, useQuotes, useTasks } from '@/core/store';
 import { takeTags } from '@/core/utils/quickParse';
 import { addArticle, parseArticle } from './articles';
+import { attachAll, defaultCaption } from './imageIdeas';
 import { firstLine } from './links';
 import { addProject } from './projects';
 import { addQa } from './qa';
@@ -17,6 +18,17 @@ export async function captureText(content: string) {
   if (!clean || tags.length === 0) return captureIdea(content);
   const tagIds = (await Promise.all(tags.map((name) => ensureTag(name)))).map((t) => t.id);
   return useIdeas.getState().add({ content: clean, tagIds: [...new Set(tagIds)] });
+}
+
+/** 快速記錄附圖片：圖片都附在同一則靈感。errors 是沒加成功的圖片 */
+export async function captureWithImages(content: string, files: File[]): Promise<{ errors: string[] }> {
+  const idea = await captureText(content.trim() || defaultCaption());
+  const { added, errors } = await attachAll(idea.id, files);
+  if (added === 0 && !content.trim() && files.length > 0) {
+    await useIdeas.getState().remove(idea.id);
+    throw new Error(errors[0]);
+  }
+  return { errors };
 }
 
 const escapeHtml = (text: string) =>
@@ -56,6 +68,14 @@ export async function convertIdea(id: string, to: 'task' | 'project' | 'article'
   } else {
     const noteHtml = toNote(idea.content.trim().split('\n').slice(1));
     target = await addTask({ title, tagIds, noteHtml, plannedWeek });
+    // 圖片一起帶過去；檔案共用，不多佔空間
+    const { items, addMany } = useAttachments.getState();
+    const taskId = target.id;
+    await addMany(
+      items
+        .filter((a) => a.ownerId === id)
+        .map(({ name, mimeType, storage, ref, width, height }) => ({ ownerType: 'task' as const, ownerId: taskId, name, mimeType, storage, ref, width, height })),
+    );
   }
   const link = await useLinks.getState().add({
     fromType: 'idea', fromId: id, toType: to, toId: target.id, relation: 'converted_to',

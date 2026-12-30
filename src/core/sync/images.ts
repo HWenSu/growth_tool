@@ -1,5 +1,6 @@
 import { base64ToBlob, blobToBase64 } from '@/core/backup/base64';
-import { readImage, readImageRefs, writeImages } from '@/core/images';
+import { readImage, readImageRefs, readThumb, writeImages, writeThumb } from '@/core/images';
+import { compressImage, fitLong } from '@/core/images/compress';
 import { findExpired } from '@/core/images/purge';
 import { COLLECTIONS, useAttachments } from '@/core/store';
 import type { Attachment } from '@/core/types';
@@ -33,6 +34,24 @@ export async function loadImage(ref: string): Promise<Blob | undefined> {
   const local = await readImage(ref);
   const config = readConfig();
   return local ?? (config && !config.paused ? download(config, ref) : undefined);
+}
+
+const THUMB_FIT = fitLong(640, 1_500_000);
+let making: Promise<unknown> = Promise.resolve();
+
+/** 讀取小圖，沒有就用原圖做一張。一次只做一張，手機才不會記憶體不足 */
+export async function loadThumb(ref: string): Promise<Blob | undefined> {
+  const saved = await readThumb(ref).catch(() => undefined);
+  if (saved) return saved;
+  const original = await loadImage(ref);
+  if (!original) return undefined;
+  const task = making.then(async () => {
+    const { blob } = await compressImage(original, THUMB_FIT);
+    await writeThumb(ref, blob).catch(() => {}); // 空間不足時每次重做，仍然看得到
+    return blob;
+  });
+  making = task.catch(() => {});
+  return task.catch(() => original);
 }
 
 /** 上傳還沒上傳的，下載這台沒有的。全部下載是為了離線能看，匯出備份也才完整 */

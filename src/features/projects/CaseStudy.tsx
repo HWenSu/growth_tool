@@ -7,6 +7,7 @@ import type { Project } from '@/core/types';
 import { downloadBlob, downloadText } from '@/core/utils/download';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button } from '@/ui/Button';
+import { imageFilesOf } from '@/ui/imageFiles';
 import { addFiles, CaseImages } from './CaseImages';
 
 /** 把專案整理成作品集案例。沒有改過的段落會跟著專案更新 */
@@ -42,8 +43,8 @@ export function CaseStudy({ project, onBack }: { project: Project; onBack: () =>
   };
   /** 在案例任何地方貼上截圖，都會加到圖片 */
   const onPaste = async (e: ClipboardEvent) => {
-    const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
-    if (files.length === 0 || e.clipboardData.getData('text/plain')) return;
+    const files = imageFilesOf(e.clipboardData);
+    if (files.length === 0) return;
     e.preventDefault();
     setMessage((await addFiles(project.id, files)) || '已加入圖片');
   };
