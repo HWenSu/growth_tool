@@ -101,7 +101,20 @@ export function createFakeGas(path = 'gas/Code.gs') {
     },
   };
   let calendars = 0;
+  /** 假的網頁：網址對應到狀態、內容與編碼 */
+  const pages = new Map<string, { status?: number; type?: string; bytes: Uint8Array }>();
   const globals = {
+    UrlFetchApp: {
+      fetch: (url: string) => {
+        const page = pages.get(url);
+        if (!page) throw new Error('DNS error');
+        return {
+          getResponseCode: () => page.status ?? 200,
+          getHeaders: () => ({ 'Content-Type': page.type ?? 'text/html' }),
+          getContentText: (charset = 'utf-8') => new TextDecoder(charset).decode(page.bytes),
+        };
+      },
+    },
     MailApp: { sendEmail: (mail: (typeof mails)[number]) => mails.push(mail) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'me@example.com' }) },
     ScriptApp: {
@@ -149,6 +162,9 @@ export function createFakeGas(path = 'gas/Code.gs') {
     ...script,
     sheets,
     images,
+    pages,
+    setPage: (url: string, html: string, extra: { status?: number; type?: string } = {}) =>
+      void pages.set(url, { bytes: new TextEncoder().encode(html), ...extra }),
     mails,
     events,
     eventWrites: () => eventWrites,

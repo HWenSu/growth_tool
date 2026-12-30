@@ -54,7 +54,7 @@ export function CourseDetail({ course, onDone }: { course: Course; onDone: () =>
         )}
       </section>
       <Chapters course={course} />
-      <LinkList title="學習筆記連結" links={course.links} onSave={(links) => update(course.id, { links })} />
+      <LinkList title="學習筆記連結" links={course.links} onSave={(links) => update(course.id, { links })} read={() => useCourses.getState().items.find((x) => x.id === course.id)?.links} />
       <Suspense fallback={<div className="h-48 text-sm text-muted">筆記載入中…</div>}>
         <RichText label="筆記" value={course.noteHtml} onSave={(noteHtml) => update(course.id, { noteHtml })} />
       </Suspense>

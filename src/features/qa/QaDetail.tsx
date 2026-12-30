@@ -34,7 +34,7 @@ export function QaDetail({ qa, onDone }: { qa: Qa; onDone: () => void }) {
       <Suspense fallback={<div className="h-48 text-sm text-muted">解法載入中…</div>}>
         <RichText label="解法或重點" value={qa.answerHtml} onSave={(answerHtml) => update(qa.id, { answerHtml })} />
       </Suspense>
-      <LinkList title="來源連結" links={qa.links} onSave={(links) => update(qa.id, { links })} />
+      <LinkList title="來源連結" links={qa.links} onSave={(links) => update(qa.id, { links })} read={() => useQa.getState().items.find((x) => x.id === qa.id)?.links} />
       <TagField value={qa.tagIds} onChange={(tagIds) => update(qa.id, { tagIds }).catch(report)} />
       <LinkedItems title="來自" items={source} />
       <RelatedItems item={qa} />

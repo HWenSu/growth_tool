@@ -165,7 +165,7 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
       <Suspense fallback={<div className="h-48 text-sm text-muted">備註載入中…</div>}>
         <RichText label="備註" value={task.noteHtml} onSave={(noteHtml) => update(task.id, { noteHtml })} />
       </Suspense>
-      <LinkList title="參考連結" links={task.links} onSave={(links) => update(task.id, { links })} />
+      <LinkList title="參考連結" links={task.links} onSave={(links) => update(task.id, { links })} read={() => useTasks.getState().items.find((x) => x.id === task.id)?.links} />
       <ImageAttachments ownerId={task.id} onAttach={(file) => attachImage('task', task.id, file)} />
       <TagField value={task.tagIds} onChange={(tagIds) => save({ tagIds })} />
       <LinkedItems title="來自" items={source} />

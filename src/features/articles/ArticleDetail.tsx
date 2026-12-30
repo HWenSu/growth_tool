@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { ARTICLE_STATUSES, findArticleByUrl, planReading } from '@/core/services/articles';
 import { useConvertedFrom, useConvertedTo } from '@/core/services/links';
+import { canFetchTitle, fetchPageTitle, usePageTitles } from '@/core/services/pageTitle';
 import { useArticles } from '@/core/store';
 import type { Article } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
@@ -28,6 +29,31 @@ export function ArticleDetail({ article, onDone }: { article: Article; onDone: (
     return same ? `「${same.title}」已經使用這個網址，目前保留原本的內容。` : '';
   };
 
+  const filled = usePageTitles((s) => s.filled[article.id] ?? 0);
+  const [resets, setResets] = useState(0); // 標題不是由輸入框改的，要讓輸入框重新讀取
+  const [busy, setBusy] = useState(false);
+  const [oldTitle, setOldTitle] = useState<string | null>(null);
+  const setTitle = async (title: string) => {
+    await update(article.id, { title });
+    setResets((n) => n + 1);
+  };
+  const readTitle = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const title = await fetchPageTitle(article.url);
+      const before = useArticles.getState().items.find((a) => a.id === article.id)?.title;
+      if (!title) setError('讀不到這個網頁的標題，可能需要登入，或網站不開放讀取。');
+      else if (before && title !== before) {
+        await setTitle(title);
+        setOldTitle(before);
+      }
+    } catch (e) {
+      report(e as Error);
+    }
+    setBusy(false);
+  };
+
   const removeArticle = async () => {
     try {
       await remove(article.id);
@@ -40,7 +66,15 @@ export function ArticleDetail({ article, onDone }: { article: Article; onDone: (
 
   return (
     <div className="space-y-6">
-      <AutoSaveText label="標題" value={article.title} onSave={(title) => update(article.id, { title })} />
+      <div>
+        <AutoSaveText key={`${filled}-${resets}`} label="標題" value={article.title} onSave={(title) => update(article.id, { title })} />
+        {article.url && canFetchTitle() && (
+          <button type="button" disabled={busy} onClick={() => void readTitle()} className="min-h-11 text-sm text-accent disabled:text-muted">
+            {busy ? '正在讀取標題…' : '帶入網頁標題'}
+          </button>
+        )}
+        {oldTitle && <InlineUndo text="已換成網頁標題" onUndo={() => void setTitle(oldTitle).then(() => setOldTitle(null), report)} />}
+      </div>
       <UrlField value={article.url} openLabel="開啟原文" check={checkUrl} onSave={(url) => update(article.id, { url })} />
       <section>
         <h3 className="text-sm">狀態</h3>

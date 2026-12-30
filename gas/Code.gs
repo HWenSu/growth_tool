@@ -10,6 +10,8 @@
  *   enableDailyEmail／disableDailyEmail  每天早上寄今天的摘要給自己
  *   enableCalendar／disableCalendar      把截止日與里程碑放到 Google 日曆
  *
+ * 收藏網址時，會用你的 Google 帳號在雲端打開那個公開網頁，讀取標題。
+ *
  * 只會使用自己建立的分頁「成長OS資料」、雲端硬碟資料夾「成長OS圖片」與日曆「成長 OS」，
  * 不會動到其他分頁、檔案與日曆。
  */
@@ -61,6 +63,7 @@ function doPost(e) {
     else if (body.action === 'ping') result = { ok: true };
     else if (body.action === 'sync') result = sync_(body);
     else if (body.action === 'capture') result = capture_(body);
+    else if (body.action === 'pageTitle') result = { ok: true, title: readTitle_(String(body.url || '')) };
     else if (body.action === 'putImage') result = putImage_(body);
     else if (body.action === 'getImage') result = getImage_(body);
     else result = { ok: false, error: 'unknown_action' };
@@ -149,7 +152,7 @@ function capture_(body) {
     collection = 'articles';
     item.id = 'art_' + Utilities.getUuid();
     item.url = url;
-    item.title = text.replace(found[0], ' ').replace(/\s+/g, ' ').trim() || url.replace(/^https?:\/\/(www\.)?/, '');
+    item.title = text.replace(found[0], ' ').replace(/\s+/g, ' ').trim() || readTitle_(url) || url.replace(/^https?:\/\/(www\.)?/, '');
   } else {
     collection = 'ideas';
     item.id = 'idea_' + Utilities.getUuid();
@@ -173,6 +176,78 @@ function capture_(body) {
     lock.releaseLock();
   }
   return { ok: true, message: found ? '已收藏到待讀' : '已存到收件匣' };
+}
+
+// ── 讀取網頁標題 ──────────────────────────────
+
+/** 讀不到時回傳空字串，不影響收藏 */
+function readTitle_(url) {
+  if (!/^https?:\/\//i.test(url)) return '';
+  try {
+    // YouTube 的網頁常常只回傳「YouTube」，改用官方提供的資訊
+    if (/^https?:\/\/((www|m|music)\.)?(youtube\.com\/(watch|shorts|playlist)|youtu\.be\/)/i.test(url)) {
+      const info = fetch_('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url));
+      return info ? cleanTitle_(JSON.parse(info.getContentText()).title || '') : '';
+    }
+    const page = fetch_(url);
+    return page ? findTitle_(decodePage_(page)) : '';
+  } catch (error) {
+    return '';
+  }
+}
+
+function fetch_(url) {
+  const response = UrlFetchApp.fetch(url, {
+    muteHttpExceptions: true,
+    headers: { 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8' },
+  });
+  // 找不到、需要登入或擋下程式的頁面，標題都不是文章的標題
+  return response.getResponseCode() === 200 ? response : null;
+}
+
+/** 依網頁標示的編碼讀取，較舊的中文網站可能是 Big5 */
+function decodePage_(response) {
+  const headers = response.getHeaders();
+  const type = String(headers['Content-Type'] || headers['content-type'] || '');
+  if (type && !/html/i.test(type)) return ''; // PDF、圖片等
+  const text = response.getContentText('UTF-8');
+  const found = /charset=["']?([\w-]+)/i.exec(type) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(text.slice(0, 5000));
+  if (!found || /^utf-?8$/i.test(found[1])) return text;
+  try {
+    return response.getContentText(found[1]);
+  } catch (error) {
+    return text;
+  }
+}
+
+/** 優先用分享用的標題，通常不會多帶網站名稱 */
+function findTitle_(html) {
+  const head = html.slice(0, 1000000).replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, '');
+  const metas = {};
+  (head.match(/<meta\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi) || []).forEach(function (tag) {
+    const name = /\b(?:property|name)\s*=\s*["']?([\w:.-]+)/i.exec(tag);
+    const content = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+    if (name && content && !metas[name[1].toLowerCase()]) metas[name[1].toLowerCase()] = content[1] || content[2] || '';
+  });
+  const title = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(head);
+  return cleanTitle_(metas['og:title'] || metas['twitter:title'] || (title ? title[1] : ''));
+}
+
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', mdash: '—', ndash: '–',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', middot: '·', bull: '•', laquo: '«', raquo: '»', copy: '©', reg: '®', trade: '™',
+};
+
+function cleanTitle_(text) {
+  return String(text)
+    .replace(/&(#x[\da-f]+|#\d+|\w+);/gi, function (all, code) {
+      if (code[0] !== '#') return ENTITIES[code] || all;
+      const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : '';
+    })
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 300);
 }
 
 function toRow_(rev, change) {

@@ -59,14 +59,21 @@ function Extras({ config }: { config: SyncConfig }) {
   return (
     <div className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
       <details>
-        <summary className="cursor-pointer px-4 py-3">每日摘要 Email 與 Google 日曆（請用電腦）</summary>
+        <summary className="cursor-pointer px-4 py-3">更新試算表的程式（請用電腦）</summary>
+        <p className="px-4 pb-3 text-sm text-muted">更新後，收藏網址會自動帶入標題，也能使用下方的選用功能。請依照順序，先重新授權再部署，同步才不會中斷。</p>
         <ol className="list-decimal space-y-3 pr-4 pb-4 pl-9">
           <li>
             打開連接的試算表，選「擴充功能 → Apps Script」，把原本的程式碼全部換成新的，然後儲存。
             <Button className="mt-2 block" onClick={() => copy(script, '已複製程式碼')}>複製新的程式碼</Button>
           </li>
-          <li>上方的函式選單選 setup，按「執行」並重新授權。新版多了寄信、日曆與排程的權限，金鑰不會改變。</li>
+          <li>上方的函式選單選 setup，按「執行」並重新授權。新版會多要求幾項權限：連到外部網站（讀取標題）、寄信、日曆與排程。金鑰不會改變。</li>
           <li>按「部署 → 管理部署作業」，點鉛筆圖示，版本選「新版本」後部署。網址不會改變，其他裝置不用重新連線。</li>
+        </ol>
+      </details>
+      <details>
+        <summary className="cursor-pointer px-4 py-3">每日摘要 Email 與 Google 日曆（請用電腦）</summary>
+        <ol className="list-decimal space-y-3 pr-4 pb-4 pl-9">
+          <li>先完成上方「更新試算表的程式」。</li>
           <li>想要每日摘要，就在函式選單選 enableDailyEmail 並執行。之後每天早上 7 點多會寄到你自己的 Google 信箱。</li>
           <li>想要日曆，就執行 enableCalendar。截止日與里程碑會放進新的「成長 OS」日曆，每小時更新一次。</li>
         </ol>
@@ -80,7 +87,7 @@ function Extras({ config }: { config: SyncConfig }) {
           <p>用 Chrome 把這個網站「加到主畫面」並安裝，分享選單就會出現「成長 OS」。之前已經安裝過的，可能要移除圖示再安裝一次。</p>
           <h3 className="font-semibold">iPhone</h3>
           <ol className="list-decimal space-y-3 pl-5">
-            <li>先完成上方「每日摘要 Email 與 Google 日曆」的前三步，更新試算表的程式。</li>
+            <li>先完成上方「更新試算表的程式」。</li>
             <li>打開「捷徑」App 建立新捷徑，加入「取得 URL 內容」這個動作。</li>
             <li>
               網址貼上部署網址。

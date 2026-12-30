@@ -20,6 +20,7 @@ interface Actions {
   ping: [object, object];
   sync: [{ since: number; changes: Change[] }, SyncResult];
   putImage: [{ ref: string; type: string; base64: string }, object];
+  pageTitle: [{ url: string }, { title: string }];
   getImage: [{ ref: string }, { found: boolean; type?: string; base64?: string }];
 }
 
@@ -50,13 +51,14 @@ export async function callApi<A extends keyof Actions>(
   { url, key }: { url: string; key: string },
   action: A,
   body: Actions[A][0],
+  timeoutMs = TIMEOUT_MS,
 ): Promise<Actions[A][1]> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, TIMEOUT_MS);
+  }, timeoutMs);
   inFlight.add(controller);
   let response: { ok: boolean; error?: string; message?: string };
   try {
