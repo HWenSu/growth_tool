@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button, inputClass } from './Button';
 
 interface Props {
@@ -6,10 +6,12 @@ interface Props {
   /** 丟出錯誤時會顯示訊息，並保留輸入的文字 */
   onAdd: (text: string) => Promise<unknown>;
   variant?: 'primary' | 'secondary';
+  /** 依目前輸入的文字，在下方顯示說明 */
+  hint?: (text: string) => ReactNode;
 }
 
 /** 一個輸入框加「新增」。先填名稱就能建立，其他欄位之後再補 */
-export function QuickAddForm({ label, onAdd, variant = 'primary' }: Props) {
+export function QuickAddForm({ label, onAdd, variant = 'primary', hint }: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
 
@@ -40,6 +42,7 @@ export function QuickAddForm({ label, onAdd, variant = 'primary' }: Props) {
           新增
         </Button>
       </div>
+      {hint?.(text)}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
     </form>
   );

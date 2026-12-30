@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { childGoals, describeGoalPeriod, GOAL_STATUSES, goalPath, moveGoalToNextWeek, parentOptions } from '@/core/services/plan';
-import { addTask } from '@/core/services/tasks';
 import { useGoals, useTasks } from '@/core/store';
 import type { Goal } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
@@ -74,7 +73,7 @@ export function GoalDetail({ goal, onDone }: { goal: Goal; onDone: () => void })
       )}
       <SubTasks
         tasks={tasks}
-        onAdd={(title) => addTask({ title, goalId: goal.id, plannedWeek: goal.period === 'week' ? goal.periodKey : null })}
+        defaults={{ goalId: goal.id, plannedWeek: goal.period === 'week' ? goal.periodKey : null }}
       />
       <TagField value={goal.tagIds} onChange={(tagIds) => update(goal.id, { tagIds }).catch(report)} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

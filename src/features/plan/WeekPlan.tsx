@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { milestonesInWeek } from '@/core/services/milestones';
 import { addGoal, goalsOf, leftoverBefore, planTasks, unfinishedIn } from '@/core/services/plan';
-import { addTask, sortTasks } from '@/core/services/tasks';
+import { sortTasks } from '@/core/services/tasks';
 import { useGoals, useHabits, useProjects, useTags, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
 import { describeWeek, formatWeekRange, shiftWeek, weekOf } from '@/core/utils/date';
@@ -16,6 +16,7 @@ import { Progress } from '@/ui/Progress';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
 import { TaskList } from '@/ui/task/TaskList';
+import { TaskQuickAdd } from '@/ui/task/TaskQuickAdd';
 import { TaskMeta } from '@/ui/task/TaskMeta';
 import { showToast } from '@/ui/toast';
 import { useOpenItem } from '@/ui/useOpenItem';
@@ -96,7 +97,7 @@ export function WeekPlan() {
       <section className="mt-10">
         <h2 className="text-lg font-semibold">待辦</h2>
         <div className="mt-3">
-          <QuickAddForm label="新增到這一週" variant="secondary" onAdd={(title) => addTask({ title, plannedWeek: week })} />
+          <TaskQuickAdd label="新增到這一週" variant="secondary" defaults={{ plannedWeek: week }} />
         </div>
         {weekTasks.length === 0 && <p className="mt-4 text-muted">這一週還沒有安排待辦。</p>}
         {open.length > 0 && (

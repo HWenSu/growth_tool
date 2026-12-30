@@ -1,5 +1,6 @@
 import { reorderTasks, setTaskDone, setTaskStatus } from '@/core/services/tasks';
 import type { Task } from '@/core/types';
+import { describeDue } from '@/core/utils/date';
 import { DragHandle, Sortable, SortableItem } from '@/ui/Sortable';
 import { showToast } from '@/ui/toast';
 import { TaskMeta } from './TaskMeta';
@@ -33,8 +34,8 @@ function TaskRow({ task, sortable, onOpen }: { task: Task; sortable: boolean; on
 
   const toggle = async () => {
     try {
-      await setTaskDone(task.id, !done);
-      if (!done) showToast(`已完成「${task.title}」`, { label: '復原', run: () => setTaskStatus(task.id, task.status) });
+      const next = await setTaskDone(task.id, !done);
+      if (!done) showToast(`已完成「${task.title}」${next?.dueDate ? `，下次 ${describeDue(next.dueDate).label}` : ''}`, { label: '復原', run: async () => void (await setTaskStatus(task.id, task.status)) });
     } catch (e) {
       showToast((e as Error).message);
     }

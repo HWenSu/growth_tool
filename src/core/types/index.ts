@@ -95,6 +95,15 @@ export const taskSchema = taggable.extend({
   goalId: id.nullable().default(null),
   noteHtml: z.string().default(''),
   links: z.array(z.object({ title: z.string(), url: z.string() })).default([]),
+  /** 完成後自動建立下一次；day 是每月重複時原本的日期 */
+  repeat: z
+    .object({
+      every: z.enum(['day', 'workday', 'week', 'month']),
+      interval: z.number().int().positive(),
+      day: z.number().int().min(1).max(31).nullable().default(null),
+    })
+    .nullable()
+    .default(null),
   sortOrder,
   completedAt: isoTime.nullable().default(null),
 });

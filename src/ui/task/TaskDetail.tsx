@@ -1,10 +1,11 @@
 import { lazy, Suspense, useState, type ClipboardEvent } from 'react';
 import { attachImage } from '@/core/images';
 import { useConvertedFrom } from '@/core/services/links';
-import { PRIORITIES, setTaskStatus, TASK_STATUSES } from '@/core/services/tasks';
+import { PRIORITIES, setDueDate, setRepeat, setTaskStatus, TASK_STATUSES } from '@/core/services/tasks';
+import { findRepeat, nextDue, REPEATS } from '@/core/services/repeat';
 import { useGoals, useProjects, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
-import { describeWeek, shiftWeek, toWeekKey } from '@/core/utils/date';
+import { describeDue, describeWeek, shiftWeek, toDateKey, toWeekKey } from '@/core/utils/date';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
 import { FocusTime } from '@/ui/FocusTime';
@@ -38,6 +39,8 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
       setError((e as Error).message);
     }
   };
+
+  const report = (action: Promise<unknown>) => void action.then(() => setError(''), (e: Error) => setError(e.message));
 
   /** 在抽屜任何地方貼上截圖，都會加到圖片附件 */
   const onPaste = async (e: ClipboardEvent) => {
@@ -101,14 +104,30 @@ export function TaskDetail({ task, onDone }: { task: Task; onDone: () => void })
             <input
               type="date"
               value={task.dueDate ?? ''}
-              onChange={(e) => save({ dueDate: e.target.value || null })}
+              onChange={(e) => report(setDueDate(task, e.target.value || null))}
               className={`mt-2 min-w-0 appearance-none ${inputClass}`}
             />
           </label>
           {task.dueDate && (
-            <button type="button" onClick={() => save({ dueDate: null })} className="min-h-9 text-sm text-accent">
+            <button type="button" onClick={() => report(setDueDate(task, null))} className="min-h-9 text-sm text-accent">
               清除截止日
             </button>
+          )}
+        </div>
+        <div className="min-w-0 text-sm">
+          <label className="block">
+            重複
+            <select
+              value={task.repeat ? (findRepeat(task.repeat)?.value ?? '') : ''}
+              onChange={(e) => report(setRepeat(task, REPEATS.find((r) => r.value === e.target.value)?.repeat ?? null))}
+              className={`mt-2 ${inputClass}`}
+            >
+              <option value="">不重複</option>
+              {REPEATS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </label>
+          {task.repeat && task.dueDate && task.status !== 'done' && (
+            <span className="mt-2 block text-muted">完成後會建立下一次：{describeDue(nextDue(task.repeat, task.dueDate, toDateKey())).label}</span>
           )}
         </div>
         <label className="block min-w-0 text-sm">

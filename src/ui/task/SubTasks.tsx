@@ -2,16 +2,16 @@ import { Link } from 'react-router';
 import { setTaskDone } from '@/core/services/tasks';
 import type { Task } from '@/core/types';
 import { Progress } from '@/ui/Progress';
-import { QuickAddForm } from '@/ui/QuickAddForm';
 import { showToast } from '@/ui/toast';
+import { TaskQuickAdd } from './TaskQuickAdd';
 
 interface Props {
   tasks: Task[];
-  onAdd: (title: string) => Promise<unknown>;
+  defaults: Partial<Pick<Task, 'projectId' | 'goalId' | 'plannedWeek'>>;
 }
 
 /** 專案或目標底下的精簡待辦清單 */
-export function SubTasks({ tasks, onAdd }: Props) {
+export function SubTasks({ tasks, defaults }: Props) {
   const sorted = [...tasks].sort((a, b) => a.sortOrder - b.sortOrder);
   return (
     <section>
@@ -42,7 +42,7 @@ export function SubTasks({ tasks, onAdd }: Props) {
         </ul>
       )}
       <div className="mt-2">
-        <QuickAddForm label="新待辦" variant="secondary" onAdd={onAdd} />
+        <TaskQuickAdd label="新待辦" variant="secondary" defaults={defaults} />
       </div>
     </section>
   );

@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { addTask, sortTasks, type TaskSort } from '@/core/services/tasks';
+import { sortTasks, type TaskSort } from '@/core/services/tasks';
 import { useProjects, useTags, useTasks } from '@/core/store';
 import type { Task } from '@/core/types';
 import { htmlToText } from '@/core/utils/text';
 import { FilterBar, useListFilter } from '@/ui/FilterBar';
-import { QuickAddForm } from '@/ui/QuickAddForm';
 import { Segmented } from '@/ui/Segmented';
 import { SyncButton } from '@/ui/SyncButton';
 import { useOpenItem } from '@/ui/useOpenItem';
 import { useToday } from '@/ui/useToday';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
 import { TaskList } from '@/ui/task/TaskList';
+import { TaskQuickAdd } from '@/ui/task/TaskQuickAdd';
 
 type View = 'open' | 'today' | 'done';
 
@@ -43,12 +43,6 @@ export function TasksPage() {
       ? [...filtered].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
       : sortTasks(filtered, sort);
 
-  const add = async (title: string) => {
-    // 在「今天」新增就直接設為今天到期，才會留在眼前的清單裡
-    await addTask({ title, dueDate: view === 'today' ? today : null });
-    if (view === 'done') setView('open');
-  };
-
   return (
     <div className="max-w-2xl">
       <div className="flex items-center justify-between">
@@ -56,7 +50,12 @@ export function TasksPage() {
         <SyncButton />
       </div>
       <div className="mt-6">
-        <QuickAddForm label="新待辦" onAdd={add} />
+        {/* 在「今天」新增就直接設為今天到期，才會留在眼前的清單裡 */}
+        <TaskQuickAdd
+          label="新待辦"
+          defaults={{ dueDate: view === 'today' ? today : null }}
+          onAdded={() => view === 'done' && setView('open')}
+        />
       </div>
 
       {tasks.length === 0 ? (

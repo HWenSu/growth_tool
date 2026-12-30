@@ -1,4 +1,5 @@
-import { Image, Link2, NotebookText } from 'lucide-react';
+import { Image, Link2, NotebookText, Repeat } from 'lucide-react';
+import { findRepeat } from '@/core/services/repeat';
 import { useAttachments, useProjects } from '@/core/store';
 import type { Task } from '@/core/types';
 import { describeDue } from '@/core/utils/date';
@@ -23,6 +24,9 @@ export function TaskMeta({ task }: { task: Task }) {
     <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted empty:hidden">
       {task.status === 'doing' && <span className="text-accent">進行中</span>}
       {due && open && <span className={DUE_COLORS[due.state]}>{due.label}</span>}
+      {task.repeat && open && (
+        <span className="inline-flex items-center gap-1"><Repeat size={14} aria-hidden />{findRepeat(task.repeat)?.label ?? '重複'}</span>
+      )}
       {priority && open && <span className={priority.className}>{priority.label}</span>}
       {projectTitle && <span className="min-w-0 truncate">{projectTitle}</span>}
       <TagLabels tagIds={task.tagIds} />

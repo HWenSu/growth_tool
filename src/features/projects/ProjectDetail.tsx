@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useConvertedFrom } from '@/core/services/links';
 import { PROJECT_STATUSES } from '@/core/services/projects';
-import { addTask } from '@/core/services/tasks';
 import { useProjects, useTasks } from '@/core/store';
 import type { Project } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
@@ -55,7 +54,7 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
         <FocusTime by="projectId" id={project.id} />
       </div>
       <Milestones items={project.milestones} onSave={(milestones) => update(project.id, { milestones })} />
-      <SubTasks tasks={tasks} onAdd={(title) => addTask({ title, projectId: project.id })} />
+      <SubTasks tasks={tasks} defaults={{ projectId: project.id }} />
       <Suspense fallback={<div className="h-48 text-sm text-muted">備註載入中…</div>}>
         <RichText label="備註" value={project.noteHtml} onSave={(noteHtml) => update(project.id, { noteHtml })} />
       </Suspense>

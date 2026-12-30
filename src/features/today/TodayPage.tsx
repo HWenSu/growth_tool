@@ -8,7 +8,6 @@ import { useHabitDates } from '@/core/services/habits';
 import { upcomingMilestones } from '@/core/services/milestones';
 import { goalPercent } from '@/core/services/plan';
 import { quoteOfDay } from '@/core/services/quotes';
-import { addTask } from '@/core/services/tasks';
 import { todayHabits, todayTasks } from '@/core/services/today';
 import { useCards, useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useQuotes, useTasks } from '@/core/store';
 import { isActive, useTimer } from '@/core/timer/timer';
@@ -16,10 +15,10 @@ import type { Task } from '@/core/types';
 import { isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
 import { HabitDrawer } from '@/ui/habit/HabitDrawer';
 import { MilestoneList } from '@/ui/MilestoneList';
-import { QuickAddForm } from '@/ui/QuickAddForm';
 import { SyncButton } from '@/ui/SyncButton';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
 import { TaskList } from '@/ui/task/TaskList';
+import { TaskQuickAdd } from '@/ui/task/TaskQuickAdd';
 import { useOpenItem } from '@/ui/useOpenItem';
 import { useToday } from '@/ui/useToday';
 import { HabitChecklist } from './HabitChecklist';
@@ -63,11 +62,7 @@ export function TodayPage() {
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section title="待辦" to="/tasks" more="全部待辦">
-          <QuickAddForm
-            label="新增今天的待辦"
-            variant="secondary"
-            onAdd={(title) => addTask({ title, dueDate: today, plannedWeek: week })}
-          />
+          <TaskQuickAdd label="新增今天的待辦" variant="secondary" defaults={{ dueDate: today, plannedWeek: week }} />
           {focus.length > 0 ? (
             <div className="mt-4">
               <TaskList tasks={focus} sortable={false} onOpen={open} />
