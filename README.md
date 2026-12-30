@@ -55,6 +55,19 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 10. 習慣
 - [x] 11. 今日頁與收尾
 
+## Phase 4 進度
+
+- [x] 1. 重複待辦
+- [x] 2. 回顧筆記（週、月、年）
+- [x] 3. 離線開啟（`src/app/sw.js`，檔案清單在打包時產生）
+- [x] 4. 從其他 App 分享進來（Android 用分享選單，iPhone 用捷徑）
+- [x] 5. 新增時看懂日期、重複與 #標籤（`src/core/utils/quickParse.ts`）
+- [x] 6. 每日重溫
+- [x] 7. 標籤相同的內容
+- [x] 8. 作品集案例
+- [x] 9. 每日摘要 Email（`gas/Code.gs`，選用）
+- [x] 10. Google 日曆（`gas/Code.gs`，選用）
+
 ## Phase 3 進度
 
 - [x] 1. 金句

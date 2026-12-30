@@ -106,7 +106,7 @@ export function TodayPage() {
           )}
           {review && (
             <Link to={reviewPath(review)} className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
-              寫下{review.label}的回顧
+              寫下{/^\d/.test(review.label) ? ' ' : ''}{review.label}的回顧
               <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
             </Link>
           )}

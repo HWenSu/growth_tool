@@ -40,6 +40,7 @@ function Connected({ config }: { config: SyncConfig }) {
       <p className="mt-3 text-sm text-muted">
         編輯後會自動同步。要連接另一台裝置，在那台的設定頁貼上連線碼。連線碼等同密碼，請不要給別人。
       </p>
+      <Extras config={config} />
       {confirming && (
         <div className="mt-4 rounded-xl border border-line-strong bg-surface p-4">
           <p>中斷後，這台裝置不再同步。這台與試算表上的資料都會保留。</p>
@@ -50,6 +51,51 @@ function Connected({ config }: { config: SyncConfig }) {
         </div>
       )}
     </>
+  );
+}
+
+/** 需要更新試算表程式的選用功能 */
+function Extras({ config }: { config: SyncConfig }) {
+  return (
+    <div className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+      <details>
+        <summary className="cursor-pointer px-4 py-3">每日摘要 Email 與 Google 日曆（請用電腦）</summary>
+        <ol className="list-decimal space-y-3 pr-4 pb-4 pl-9">
+          <li>
+            打開連接的試算表，選「擴充功能 → Apps Script」，把原本的程式碼全部換成新的，然後儲存。
+            <Button className="mt-2 block" onClick={() => copy(script, '已複製程式碼')}>複製新的程式碼</Button>
+          </li>
+          <li>上方的函式選單選 setup，按「執行」並重新授權。新版多了寄信、日曆與排程的權限，金鑰不會改變。</li>
+          <li>按「部署 → 管理部署作業」，點鉛筆圖示，版本選「新版本」後部署。網址不會改變，其他裝置不用重新連線。</li>
+          <li>想要每日摘要，就在函式選單選 enableDailyEmail 並執行。之後每天早上 7 點多會寄到你自己的 Google 信箱。</li>
+          <li>想要日曆，就執行 enableCalendar。截止日與里程碑會放進新的「成長 OS」日曆，每小時更新一次。</li>
+        </ol>
+        <p className="px-4 pb-4 text-sm text-muted">不想用時，執行 disableDailyEmail 或 disableCalendar。日曆只會顯示，在日曆上修改不會傳回這裡。</p>
+      </details>
+      <details>
+        <summary className="cursor-pointer px-4 py-3">從手機的分享選單存進來</summary>
+        <div className="space-y-3 px-4 pb-4">
+          <p>有網址的會收進待讀，其他的存到收件匣。</p>
+          <h3 className="font-semibold">Android</h3>
+          <p>用 Chrome 把這個網站「加到主畫面」並安裝，分享選單就會出現「成長 OS」。之前已經安裝過的，可能要移除圖示再安裝一次。</p>
+          <h3 className="font-semibold">iPhone</h3>
+          <ol className="list-decimal space-y-3 pl-5">
+            <li>先完成上方「每日摘要 Email 與 Google 日曆」的前三步，更新試算表的程式。</li>
+            <li>打開「捷徑」App 建立新捷徑，加入「取得 URL 內容」這個動作。</li>
+            <li>
+              網址貼上部署網址。
+              <Button className="mt-2 block" onClick={() => copy(config.url, '已複製部署網址')}>複製部署網址</Button>
+            </li>
+            <li>
+              展開動作，方法選 POST，要求內文選 JSON，新增三個文字欄位：action 填 capture，text 選「捷徑輸入」，key 貼上金鑰。
+              <Button className="mt-2 block" onClick={() => copy(config.key, '已複製金鑰，請只貼在自己的捷徑裡')}>複製金鑰</Button>
+            </li>
+            <li>在捷徑的詳細資訊打開「在分享表單中顯示」，之後分享時就能選它。下次同步時內容會出現在這裡。</li>
+          </ol>
+          <p className="text-sm text-muted">金鑰等同密碼，請不要把這個捷徑分享給別人。</p>
+        </div>
+      </details>
+    </div>
   );
 }
 

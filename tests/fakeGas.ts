@@ -47,6 +47,7 @@ export function createFakeGas(path = 'gas/Code.gs') {
   const sheets: Sheet[] = [new Sheet('我的待辦')];
   const file = {
     getId: () => 'spreadsheet',
+    getSpreadsheetTimeZone: () => 'Asia/Taipei',
     getSheets: () => sheets,
     getSheetByName: (name: string) => sheets.find((s) => s.name === name) ?? null,
     insertSheet: (name: string) => {
@@ -68,7 +69,50 @@ export function createFakeGas(path = 'gas/Code.gs') {
     },
     createFile: (blob: { name: string; type: string; bytes: number[] }) => images.set(blob.name, blob),
   };
+  const mails: { to: string; subject: string; body: string; htmlBody: string }[] = [];
+  let triggers: { name: string; getHandlerFunction: () => string }[] = [];
+  const trigger = (name: string) => {
+    const builder: Record<string, unknown> = {};
+    for (const step of ['timeBased', 'atHour', 'everyDays', 'everyHours', 'inTimezone']) builder[step] = () => builder;
+    builder.create = () => triggers.push({ name, getHandlerFunction: () => name });
+    return builder;
+  };
+  const events: { title: string; date: Date; tags: Map<string, string> }[] = [];
+  let eventWrites = 0;
+  const wrap = (event: (typeof events)[number]) => {
+    const api = {
+      getTag: (k: string) => event.tags.get(k) ?? null,
+      setTag: (k: string, v: string) => (event.tags.set(k, v), api),
+      getTitle: () => event.title,
+      setTitle: (t: string) => (eventWrites++, (event.title = t), api),
+      setAllDayDate: (d: Date) => (eventWrites++, (event.date = d), api),
+      deleteEvent: () => (eventWrites++, void events.splice(events.indexOf(event), 1)),
+    };
+    return api;
+  };
+  const calendar = {
+    getId: () => 'calendar',
+    getEvents: (from: Date, to: Date) => events.filter((e) => e.date >= from && e.date < to).map(wrap),
+    createAllDayEvent: (title: string, date: Date) => {
+      eventWrites++;
+      const event = { title, date, tags: new Map<string, string>() };
+      events.push(event);
+      return wrap(event);
+    },
+  };
+  let calendars = 0;
   const globals = {
+    MailApp: { sendEmail: (mail: (typeof mails)[number]) => mails.push(mail) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => 'me@example.com' }) },
+    ScriptApp: {
+      newTrigger: trigger,
+      getProjectTriggers: () => [...triggers],
+      deleteTrigger: (t: (typeof triggers)[number]) => (triggers = triggers.filter((x) => x !== t)),
+    },
+    CalendarApp: {
+      getCalendarById: () => (calendars > 0 ? calendar : null),
+      createCalendar: () => (calendars++, calendar),
+    },
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: (k: string) => props.get(k) ?? null,
@@ -79,6 +123,10 @@ export function createFakeGas(path = 'gas/Code.gs') {
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
     DriveApp: { createFolder: () => folder, getFolderById: () => folder },
     Utilities: {
+      formatDate: (date: Date, timeZone: string, format: string) => {
+        const day = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+        return format === 'u' ? String(new Date(`${day}T00:00:00Z`).getUTCDay() || 7) : day;
+      },
       getUuid: () => `0000-${++uuid}`,
       base64Decode: (s: string) => [...Buffer.from(s, 'base64')],
       base64Encode: (b: number[]) => Buffer.from(b).toString('base64'),
@@ -92,13 +140,19 @@ export function createFakeGas(path = 'gas/Code.gs') {
   };
   const script = new Function(
     ...Object.keys(globals),
-    `${readFileSync(path, 'utf8')}\nreturn { setup, changeKey, doPost };`,
-  )(...Object.values(globals)) as { setup(): void; changeKey(): void; doPost(e: object): { text: string } };
+    `${readFileSync(path, 'utf8')}\nreturn { setup, changeKey, doPost, enableDailyEmail, disableDailyEmail, sendDailyEmail, enableCalendar, disableCalendar, updateCalendar };`,
+  )(...Object.values(globals)) as Record<
+    'setup' | 'changeKey' | 'enableDailyEmail' | 'disableDailyEmail' | 'sendDailyEmail' | 'enableCalendar' | 'disableCalendar' | 'updateCalendar', () => void
+  > & { doPost(e: object): { text: string } };
 
   return {
     ...script,
     sheets,
     images,
+    mails,
+    events,
+    eventWrites: () => eventWrites,
+    triggers: () => triggers.map((t) => t.name),
     key: () => props.get('key')!,
     post: (contents: string) => script.doPost({ postData: { contents } }).text,
   };

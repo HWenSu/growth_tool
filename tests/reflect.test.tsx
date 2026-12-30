@@ -65,7 +65,7 @@ it('列出期間內完成的事', async () => {
 it('畫面：從今日頁提醒進入年度回顧，邊寫邊存，下一年會看到上次想調整的事', async () => {
   await setTaskDone((await addTask({ title: '交報價' })).id, true);
   open('/');
-  fireEvent.click(screen.getByRole('link', { name: '寫下2026 年的回顧' }));
+  fireEvent.click(screen.getByRole('link', { name: '寫下 2026 年的回顧' }));
   fireEvent.change(await screen.findByLabelText('接下來要調整什麼'), { target: { value: '每天早睡' } });
   await waitFor(() => expect(reviews()[0]?.next).toBe('每天早睡'));
   expect(screen.getByText('這一年完成了 1 件待辦')).toBeTruthy();

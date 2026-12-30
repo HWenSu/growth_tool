@@ -6,7 +6,12 @@
  *   2. 執行 setup，同意授權，從執行記錄複製同步金鑰
  *   3. 部署成「網頁應用程式」
  *
- * 只會使用自己建立的分頁「成長OS資料」與雲端硬碟資料夾「成長OS圖片」，不會動到其他分頁與檔案。
+ * 選用功能，在上方的函式選單選擇後按「執行」：
+ *   enableDailyEmail／disableDailyEmail  每天早上寄今天的摘要給自己
+ *   enableCalendar／disableCalendar      把截止日與里程碑放到 Google 日曆
+ *
+ * 只會使用自己建立的分頁「成長OS資料」、雲端硬碟資料夾「成長OS圖片」與日曆「成長 OS」，
+ * 不會動到其他分頁、檔案與日曆。
  */
 
 const SHEET_NAME = '成長OS資料';
@@ -55,6 +60,7 @@ function doPost(e) {
     else if (body.key !== key) result = { ok: false, error: 'unauthorized' };
     else if (body.action === 'ping') result = { ok: true };
     else if (body.action === 'sync') result = sync_(body);
+    else if (body.action === 'capture') result = capture_(body);
     else if (body.action === 'putImage') result = putImage_(body);
     else if (body.action === 'getImage') result = getImage_(body);
     else result = { ok: false, error: 'unknown_action' };
@@ -126,6 +132,47 @@ function sync_(body) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ── 從 iPhone 捷徑等地方直接存進來 ──────────────
+
+/** 內容有網址就收進待讀，否則存到收件匣 */
+function capture_(body) {
+  const text = [body.title, body.text].filter(function (x) { return x; }).join('\n').trim();
+  if (!text) return { ok: false, error: 'server', message: '沒有內容' };
+  const found = /https?:\/\/[^\s<>"'「」『』（）《》，。、；：！？]+/i.exec(text);
+  const now = new Date().toISOString();
+  const item = { createdAt: now, updatedAt: now, deletedAt: null, tagIds: [] };
+  let collection;
+  if (found) {
+    const url = found[0].replace(/[.,;:!?]+$/, '');
+    collection = 'articles';
+    item.id = 'art_' + Utilities.getUuid();
+    item.url = url;
+    item.title = text.replace(found[0], ' ').replace(/\s+/g, ' ').trim() || url.replace(/^https?:\/\/(www\.)?/, '');
+  } else {
+    collection = 'ideas';
+    item.id = 'idea_' + Utilities.getUuid();
+    item.content = text;
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const sheet = getSheet_();
+    const last = sheet.getLastRow();
+    const revs = last > 1 ? sheet.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return Number(r[0]); }) : [];
+    const rev = revs.reduce(function (a, b) { return Math.max(a, b); }, Number(props.getProperty('rev') || 0)) + 1;
+    writeRows_(sheet, last + 1, [toRow_(rev, {
+      collection: collection, id: item.id, updatedAt: now, deletedAt: null, title: item.title || text.split('\n')[0], json: JSON.stringify(item),
+    })]);
+    props.setProperty('rev', String(rev));
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, message: found ? '已收藏到待讀' : '已存到收件匣' };
 }
 
 function toRow_(rev, change) {
@@ -201,4 +248,182 @@ function getImage_(body) {
   if (!files.hasNext()) return { ok: true, found: false };
   const blob = files.next().getBlob();
   return { ok: true, found: true, type: blob.getContentType(), base64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+// ── 每日摘要與日曆共用 ─────────────────────────
+
+/** 讀出指定種類、沒有刪除的資料 */
+function readAll_(collections) {
+  const result = {};
+  collections.forEach(function (name) { result[name] = []; });
+  const sheet = getSheet_();
+  const count = sheet.getLastRow() - 1;
+  if (count < 1) return result;
+  sheet.getRange(2, 1, count, WIDTH).getValues().forEach(function (row) {
+    if (!result[row[1]] || row[5]) return;
+    try {
+      result[row[1]].push(JSON.parse(row.slice(CONTENT_COLUMN - 1).map(function (cell) { return String(cell).slice(1); }).join('')));
+    } catch (error) {
+      // 內容被手動改壞的略過
+    }
+  });
+  return result;
+}
+
+function timeZone_() {
+  return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('spreadsheetId')).getSpreadsheetTimeZone();
+}
+
+function dayKey_(offset) {
+  return Utilities.formatDate(new Date(Date.now() + (offset || 0) * 86400000), timeZone_(), 'yyyy-MM-dd');
+}
+
+/** 還沒達成、有日期的里程碑；暫停、構想與已完成的專案不算 */
+function openMilestones_(projects) {
+  const list = [];
+  projects.forEach(function (p) {
+    if (p.status !== 'active' && p.status !== 'planned') return;
+    (p.milestones || []).forEach(function (m) {
+      if (!m.done && m.dueDate) list.push({ id: m.id, title: p.title + '：' + m.title, dueDate: m.dueDate });
+    });
+  });
+  return list;
+}
+
+function removeTriggers_(name) {
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === name) ScriptApp.deleteTrigger(trigger);
+  });
+}
+
+function byDue_(a, b) {
+  return a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0;
+}
+
+// ── 每日摘要 Email ────────────────────────────
+
+const EMAIL_HOUR = 7;
+
+/** 開啟每日摘要，並馬上寄一封測試。想改時間就修改上面的 EMAIL_HOUR 再執行一次 */
+function enableDailyEmail() {
+  removeTriggers_('sendDailyEmail');
+  ScriptApp.newTrigger('sendDailyEmail').timeBased().atHour(EMAIL_HOUR).everyDays(1).inTimezone(timeZone_()).create();
+  const sent = sendDailyEmail();
+  console.log('已開啟，每天早上 ' + EMAIL_HOUR + ' 點多寄出。' + (sent ? '已寄出一封測試。' : '今天沒有需要提醒的事，所以沒有寄測試信。'));
+}
+
+function disableDailyEmail() {
+  removeTriggers_('sendDailyEmail');
+  console.log('已關閉每日摘要。');
+}
+
+/** 沒有需要提醒的事就不寄，回傳有沒有寄出 */
+function sendDailyEmail() {
+  const data = readAll_(['tasks', 'projects', 'cards', 'ideas', 'habits']);
+  const today = dayKey_();
+  const soon = dayKey_(7);
+  const weekday = Number(Utilities.formatDate(new Date(), timeZone_(), 'u'));
+  const short = function (date) { return Number(date.slice(5, 7)) + '/' + Number(date.slice(8)); };
+
+  const open = data.tasks.filter(function (t) { return t.status !== 'done' && t.dueDate; }).sort(byDue_);
+  const line = function (x) { return x.title + '（' + short(x.dueDate) + '）'; };
+  const sections = [
+    { title: '已逾期', lines: open.filter(function (t) { return t.dueDate < today; }).map(line) },
+    { title: '今天到期', lines: open.filter(function (t) { return t.dueDate === today; }).map(function (t) { return t.title; }) },
+    { title: '一週內的里程碑', lines: openMilestones_(data.projects).filter(function (m) { return m.dueDate <= soon; }).sort(byDue_).map(line) },
+    {
+      title: '今天的習慣',
+      lines: data.habits.filter(function (h) {
+        const f = h.frequency || { type: 'daily' };
+        return !h.archived && (f.type === 'daily' || (f.type === 'weekdays' && f.days.indexOf(weekday) >= 0));
+      }).map(function (h) { return h.title; }),
+    },
+  ].filter(function (s) { return s.lines.length > 0; });
+  const cards = data.cards.filter(function (c) { return !c.dueOn || c.dueOn <= today; }).length;
+  const inbox = data.ideas.filter(function (i) { return !i.status || i.status === 'inbox'; }).length;
+  const others = [];
+  if (cards > 0) others.push('語言卡片 ' + cards + ' 張要複習');
+  if (inbox > 0) others.push('收件匣有 ' + inbox + ' 則待整理');
+  if (others.length > 0) sections.push({ title: '其他', lines: others });
+  if (sections.length === 0) return false;
+
+  const escape = function (text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
+  MailApp.sendEmail({
+    to: Session.getEffectiveUser().getEmail(),
+    subject: '今天的安排 ' + short(today),
+    name: '成長 OS',
+    body: sections.map(function (s) { return s.title + '\n' + s.lines.map(function (l) { return '- ' + l; }).join('\n'); }).join('\n\n'),
+    htmlBody: '<div style="font-size:16px;line-height:1.6">' + sections.map(function (s) {
+      return '<h3 style="margin:20px 0 4px;font-size:16px">' + s.title + '</h3><ul style="margin:0;padding-left:20px">'
+        + s.lines.map(function (l) { return '<li>' + escape(l) + '</li>'; }).join('') + '</ul>';
+    }).join('') + '</div>',
+  });
+  return true;
+}
+
+// ── Google 日曆 ──────────────────────────────
+
+const CALENDAR_NAME = '成長 OS';
+
+/** 開啟日曆，每小時更新一次。只從成長 OS 寫到日曆，在日曆上修改不會傳回來 */
+function enableCalendar() {
+  removeTriggers_('updateCalendar');
+  ScriptApp.newTrigger('updateCalendar').timeBased().everyHours(1).create();
+  updateCalendar();
+  console.log('已開啟，請在 Google 日曆查看「' + CALENDAR_NAME + '」。');
+}
+
+function disableCalendar() {
+  removeTriggers_('updateCalendar');
+  console.log('已停止更新。不需要「' + CALENDAR_NAME + '」日曆時，可以在 Google 日曆的設定裡刪除。');
+}
+
+function getCalendar_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('calendarId');
+  const existing = id && CalendarApp.getCalendarById(id);
+  if (existing) return existing;
+  const calendar = CalendarApp.createCalendar(CALENDAR_NAME, { timeZone: timeZone_() });
+  props.setProperty('calendarId', calendar.getId());
+  return calendar;
+}
+
+/** 比對後只更動有變化的活動 */
+function updateCalendar() {
+  const data = readAll_(['tasks', 'projects']);
+  const from = dayKey_(-30);
+  const to = dayKey_(400);
+  const wanted = {};
+  data.tasks.forEach(function (t) {
+    if (t.status !== 'done' && t.dueDate) wanted['task:' + t.id] = { title: t.title, date: t.dueDate };
+  });
+  openMilestones_(data.projects).forEach(function (m) {
+    wanted['milestone:' + m.id] = { title: '里程碑｜' + m.title, date: m.dueDate };
+  });
+
+  const calendar = getCalendar_();
+  const day = function (key) { return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8))); };
+  // 範圍比要放的日期多幾天，時區不同時才不會漏掉邊緣的活動而重複建立
+  calendar.getEvents(day(dayKey_(-35)), day(dayKey_(405))).forEach(function (event) {
+    const id = event.getTag('growthId');
+    if (!id) return; // 使用者自己加的，不碰
+    const item = wanted[id];
+    if (!item) {
+      event.deleteEvent();
+      return;
+    }
+    delete wanted[id];
+    if (event.getTitle() !== item.title) event.setTitle(item.title);
+    if (event.getTag('growthDate') !== item.date) {
+      event.setAllDayDate(day(item.date));
+      event.setTag('growthDate', item.date);
+    }
+  });
+  Object.keys(wanted).forEach(function (id) {
+    const item = wanted[id];
+    if (item.date < from || item.date > to) return;
+    calendar.createAllDayEvent(item.title, day(item.date)).setTag('growthId', id).setTag('growthDate', item.date);
+  });
 }

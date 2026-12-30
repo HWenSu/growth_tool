@@ -1,12 +1,23 @@
 import { useArticles, useIdeas, useLinks, useProjects, useQa, useQuotes, useTasks } from '@/core/store';
+import { takeTags } from '@/core/utils/quickParse';
 import { addArticle, parseArticle } from './articles';
 import { firstLine } from './links';
 import { addProject } from './projects';
 import { addQa } from './qa';
 import { addQuote, splitSource } from './quotes';
+import { ensureTag } from './tags';
 import { addTask } from './tasks';
 
 export const captureIdea = (content: string) => useIdeas.getState().add({ content: content.trim() });
+
+/** 快速記錄：句子裡的 #標籤 會變成標籤，不留在內容裡 */
+export async function captureText(content: string) {
+  const { text, tags } = takeTags(content);
+  const clean = text.split('\n').map((line) => line.trimEnd()).join('\n').trim();
+  if (!clean || tags.length === 0) return captureIdea(content);
+  const tagIds = (await Promise.all(tags.map((name) => ensureTag(name)))).map((t) => t.id);
+  return useIdeas.getState().add({ content: clean, tagIds: [...new Set(tagIds)] });
+}
 
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

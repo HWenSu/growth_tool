@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { create } from 'zustand';
-import { captureIdea } from '@/core/services/ideas';
+import { captureText } from '@/core/services/ideas';
+import { takeTags } from '@/core/utils/quickParse';
 import { Button, inputClass } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { isComposing, useShortcut } from '@/ui/keyboard';
@@ -44,6 +45,8 @@ function CaptureDialog() {
   // 觸控裝置的鍵盤沒有 Shift+Enter，所以 Enter 保留為換行，用按鈕儲存
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
+  const { tags } = takeTags(text);
+
   const change = (value: string) => {
     setText(value);
     writeDraft(value);
@@ -51,7 +54,7 @@ function CaptureDialog() {
   const save = async () => {
     if (!text.trim()) return;
     try {
-      await captureIdea(text);
+      await captureText(text);
       writeDraft('');
       close();
       showToast('已存到收件匣', { label: '查看', run: async () => void navigate('/inbox') });
@@ -91,6 +94,7 @@ function CaptureDialog() {
           placeholder="現在想到什麼？"
           className={`mt-3 field-sizing-content max-h-[40dvh] min-h-28 py-2 ${inputClass}`}
         />
+        {tags.length > 0 && <p role="status" className="mt-2 text-sm text-muted">會加上標籤 {tags.map((t) => `#${t}`).join('、')}</p>}
         {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
         <div className="mt-3 flex items-center justify-end gap-3">
           {!touch && <p className="mr-auto text-sm text-muted">Enter 儲存，Shift+Enter 換行</p>}

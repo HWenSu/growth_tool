@@ -21,7 +21,10 @@ export function ReviewNote({ period, periodKey }: { period: ReviewPeriod; period
   const section = useRef<HTMLElement>(null);
   const focused = params.has('review'); // 從今日頁的提醒或搜尋過來，直接捲到這裡
   useEffect(() => {
-    if (focused) section.current?.scrollIntoView?.({ block: 'start' });
+    if (!focused) return;
+    // 換頁時版型會先捲回最上面，等它做完再捲
+    const timer = setTimeout(() => section.current?.scrollIntoView?.({ block: 'start' }));
+    return () => clearTimeout(timer);
   }, [focused]);
 
   const review = findReview(reviews, period, periodKey);
