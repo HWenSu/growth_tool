@@ -9,6 +9,7 @@ import {
   dismissTimer, formatClock, pauseTimer, remainingMs, resumeTimer, startTicking, startTimer, stopTimer, tick, useTimer,
 } from '@/core/timer/timer';
 import type { FocusSession } from '@/core/types';
+import { readStored } from './storage';
 
 const MIN = 60_000;
 const NONE = { taskId: null, projectId: null };
@@ -68,7 +69,7 @@ describe('計時', () => {
     useTimer.setState({ timer: before }); // 模擬另一個分頁還停在計時中
     await tick();
     expect(sessions()).toHaveLength(1);
-    expect(await JSON.parse(localStorage.getItem('growth-os:data:focusSessions')!).items).toHaveLength(1);
+    expect(JSON.parse((await readStored('focusSessions'))!).items).toHaveLength(1);
   });
 
   it('提早結束：滿一分鐘才記錄；休息不記錄', async () => {
@@ -90,7 +91,7 @@ describe('計時', () => {
   it('紀錄存不進去時不會遺失，之後可以重試', async () => {
     startTimer('focus', 25, NONE);
     pass(25 * MIN);
-    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const full = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
     await tick();

@@ -41,15 +41,22 @@ export function createCollection<T extends BaseEntity, Input>(
   repository: Repository<T>,
 ) {
   const useCollection = create<CollectionState<T, Input>>()((set, get) => {
-    const load = async () => {
+    /** 每次編輯加 1。讀取途中有新的編輯時要重讀，否則畫面會退回編輯前的內容 */
+    let edits = 0;
+
+    const load = async (): Promise<void> => {
+      const before = edits;
       try {
-        set({ items: await repository.list(), status: 'ready', error: null });
+        const items = await repository.list();
+        if (edits !== before) return load();
+        set({ items, status: 'ready', error: null });
       } catch (error) {
         set({ status: 'error', error: error as Error });
       }
     };
 
     const save = async (nextItems: T[], persist: () => Promise<void>) => {
+      edits++;
       set({ items: nextItems });
       try {
         await persist();
@@ -82,6 +89,16 @@ export function createCollection<T extends BaseEntity, Input>(
       await load();
     };
 
+    const removeMany = async (ids: string[]) => {
+      const now = new Date().toISOString();
+      const targets = new Set(ids);
+      const removed = get().items.filter((item) => targets.has(item.id));
+      await save(
+        get().items.filter((item) => !targets.has(item.id)),
+        () => repository.upsertMany(removed.map((item) => ({ ...item, deletedAt: now, updatedAt: now }))),
+      );
+    };
+
     return {
       items: [],
       status: 'idle',
@@ -105,17 +122,8 @@ export function createCollection<T extends BaseEntity, Input>(
         await save([...get().items, ...added], () => repository.upsertMany(added));
         return added;
       },
-      removeMany: async (ids) => {
-        const now = new Date().toISOString();
-        const targets = new Set(ids);
-        const removed = get().items.filter((item) => targets.has(item.id));
-        await save(
-          get().items.filter((item) => !targets.has(item.id)),
-          () => repository.upsertMany(removed.map((item) => ({ ...item, deletedAt: now, updatedAt: now }))),
-        );
-      },
-      remove: (id) =>
-        save(get().items.filter((item) => item.id !== id), () => repository.remove(id)),
+      removeMany,
+      remove: (id) => removeMany([id]),
       restore: (id) => restoreMany([id]),
       restoreMany,
     };

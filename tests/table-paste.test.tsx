@@ -113,10 +113,10 @@ it('重複對應、全部略過與過多列會擋下；空間不足時不留下�
   await expect(importRows(t.id, [{ name: 'x', values: Array(MAX_ROWS + 1).fill('1') }], [{ to: 'column', id }])).rejects.toThrow('一次最多');
 
   const before = table().columns;
-  const original = Storage.prototype.setItem;
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-    if (key.endsWith('tableRows')) throw new DOMException('full', 'QuotaExceededError');
-    original.call(this, key, value);
+  const original = IDBObjectStore.prototype.put;
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+    if (key === 'tableRows') throw new DOMException('full', 'QuotaExceededError');
+    return original.call(this, value, key);
   });
   await expect(importRows(t.id, sources, [{ to: 'new', type: 'text' }, { to: 'new', type: 'text' }])).rejects.toThrow();
   expect(rows()).toEqual([]);
@@ -135,7 +135,7 @@ it('畫面：貼上、改對應、加入，再從提示復原', async () => {
   fireEvent.click(drawer.getByRole('button', { name: '加入 2 列' }));
   expect((await screen.findByLabelText<HTMLInputElement>('第 1 列 名稱')).value).toBe('Figma');
   expect(table().columns.map((c) => c.name)).toEqual(['名稱', '月費', '續訂日']);
-  fireEvent.click(screen.getByRole('button', { name: '復原' }));
+  fireEvent.click(await screen.findByRole('button', { name: '復原' }));
   await waitFor(() => expect(rows()).toEqual([]));
 });
 

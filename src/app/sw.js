@@ -1,6 +1,6 @@
 /*
  * 離線開啟：把程式檔案存在裝置上，沒有網路也能打開。
- * 使用者的資料在 localStorage，不經過這裡；同步與更新檢查一律走網路。
+ * 使用者的資料在 IndexedDB，不經過這裡；同步與更新檢查一律走網路。
  * __ASSETS__ 與 __ENTRY__ 由 vite.config.ts 在打包時填入。
  */
 const ASSETS = __ASSETS__;

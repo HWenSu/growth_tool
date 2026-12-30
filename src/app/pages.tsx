@@ -1,9 +1,9 @@
+import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { BackupSection } from '@/features/backup/BackupSection';
 import { SyncSection } from '@/features/sync/SyncSection';
 import { useSync } from '@/core/sync/config';
-import { LOCAL_CHAR_LIMIT, localCharsUsed } from '@/core/repository/local';
 import { InboxCount } from './InboxCount';
 import { NAV, TAB_PATHS, type NavItem } from './nav';
 import { useTheme, type Theme } from './theme';
@@ -92,13 +92,27 @@ export function SettingsPage() {
   );
 }
 
+const MB = 1_000_000;
+const formatSize = (bytes: number) =>
+  bytes >= 1000 * MB ? `${Math.round(bytes / (1000 * MB))} GB` : `${Math.max(1, Math.round(bytes / MB))} MB`;
+
 function StorageSection() {
   const connected = useSync((s) => s.config !== null);
-  const percent = (localCharsUsed() / LOCAL_CHAR_LIMIT) * 100;
+  const [space, setSpace] = useState<{ used: number; quota: number } | null>(null);
+  useEffect(() => {
+    // 較舊的瀏覽器查不到，就不顯示
+    navigator.storage?.estimate?.().then(({ usage, quota }) => {
+      if (usage !== undefined && quota) setSpace({ used: usage, quota });
+    }, () => {});
+  }, []);
   return (
     <section className="mt-8">
       <h2 className="text-lg font-semibold">儲存空間</h2>
-      <p className="mt-2">文字資料已使用{percent < 1 ? '不到 1%' : `約 ${Math.round(percent)}%`}</p>
+      {space && (
+        <p className="mt-2">
+          已使用約 {formatSize(space.used)}，這個瀏覽器最多可用約 {formatSize(space.quota)}（包含圖片）
+        </p>
+      )}
       <p className="mt-1 text-sm text-muted">
         {connected
           ? '資料存在這個瀏覽器，並同步到你的 Google 試算表。'

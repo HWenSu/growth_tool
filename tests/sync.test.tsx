@@ -8,6 +8,7 @@ import { loadAll, useHabitLogs, useTags, useTasks } from '@/core/store';
 import { checkUrl, parseConnectCode, readConfig, readState, toConnectCode, useSync } from '@/core/sync/config';
 import { connect, resumeSync, startAutoSync, syncNow } from '@/core/sync/engine';
 import { createFakeGas } from './fakeGas';
+import { dumpStored, resetStorage } from './storage';
 
 vi.mock('@/core/images', async (original) => ({
   ...(await original<object>()), readAllImages: async () => [], writeImages: async () => {}, deleteImages: async () => {}, readImageRefs: async () => [],
@@ -19,13 +20,14 @@ let gas: ReturnType<typeof createFakeGas>;
 let online: boolean;
 let calls: { action: string; changes?: unknown[] }[];
 
-/** 用 localStorage 快照模擬多台裝置 */
-const devices = new Map<string, Record<string, string>>();
+/** 用瀏覽器儲存內容的快照模擬多台裝置 */
+const devices = new Map<string, { local: Record<string, string>; data: Record<string, string> }>();
 let current = 'A';
 async function use(name: string) {
-  devices.set(current, { ...localStorage });
-  localStorage.clear();
-  Object.entries(devices.get(name) ?? {}).forEach(([k, v]) => localStorage.setItem(k, v));
+  devices.set(current, { local: { ...localStorage }, data: await dumpStored() });
+  const next = devices.get(name);
+  await resetStorage(next?.data);
+  Object.entries(next?.local ?? {}).forEach(([k, v]) => localStorage.setItem(k, v));
   current = name;
   useSync.setState({ config: readConfig(), error: null, needsAttention: false });
   await loadAll();
@@ -370,4 +372,16 @@ describe('設定頁', () => {
     expect(parseConnectCode('growth-os-sync:壞掉')).toBeNull();
     expect(parseConnectCode(URL_)).toBeNull();
   });
+});
+
+it('瀏覽器把資料清掉但還記得同步進度時，會從雲端重新下載', async () => {
+  await addTask({ title: '重要' });
+  await join();
+  const local = { ...localStorage };
+  await resetStorage();
+  Object.entries(local).forEach(([k, v]) => localStorage.setItem(k, v));
+  await loadAll();
+  expect(titles()).toEqual([]);
+  await syncNow();
+  expect(titles()).toEqual(['重要']);
 });

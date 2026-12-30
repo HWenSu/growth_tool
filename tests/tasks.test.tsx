@@ -106,7 +106,7 @@ it('新增、完成、復原；進行中的待辦復原後仍是進行中', asyn
   await setTaskStatus(task('寫週報').id, 'doing');
   fireEvent.click(await screen.findByLabelText('完成「寫週報」'));
   await screen.findByText(/目前沒有未完成/);
-  fireEvent.click(button('復原'));
+  fireEvent.click(await screen.findByRole('button', { name: '復原' }));
   await waitFor(() => expect(rows()).toEqual(['寫週報']));
   expect(task('寫週報').status).toBe('doing');
 });

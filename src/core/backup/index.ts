@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { deleteImages, readAllImages, writeImages } from '@/core/images';
-import { replaceCollections, serialize } from '@/core/repository/local';
+import { replaceAllTexts, serialize } from '@/core/repository/db';
 import { DataUnreadableError } from '@/core/repository/types';
 import { pauseSync } from '@/core/sync/config';
 import { COLLECTIONS, loadAll } from '@/core/store';
@@ -94,7 +94,7 @@ export async function restoreBackup(backup: Backup): Promise<void> {
   );
 
   pauseSync();
-  replaceCollections(
+  await replaceAllTexts(
     Object.fromEntries(
       COLLECTIONS.map(({ name }) => [
         name,

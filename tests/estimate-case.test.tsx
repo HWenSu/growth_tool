@@ -97,7 +97,7 @@ describe('預估與實際', () => {
     click('記錄');
     expect(await screen.findByText('，超過 30 分鐘')).toBeTruthy();
     expect(useFocusSessions.getState().items[0]).toMatchObject({ taskId: t.id, focusedSeconds: 5400, manual: true });
-    click('復原');
+    fireEvent.click(await screen.findByRole('button', { name: '復原' }));
     await waitFor(() => expect(useFocusSessions.getState().items).toHaveLength(0));
   });
 

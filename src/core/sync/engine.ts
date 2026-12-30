@@ -64,25 +64,17 @@ function parseRecords(records: SyncResult['records']) {
   return { groups, skipped };
 }
 
-/** 正在寫入下載的資料；這段期間的變動不是使用者編輯，不需要再觸發同步 */
-let applying = false;
-
 async function applyRecords(groups: Map<CollectionInfo, BaseEntity[]>, state: SyncState) {
-  applying = true;
-  try {
-    for (const [info, items] of groups) {
-      const local = new Map((await info.repository.list({ includeDeleted: true })).map((x) => [x.id, x]));
-      // 下載途中使用者又改了同一筆時，保留較新的本機版本，下一輪會上傳
-      const newer = items.filter((x) => x.updatedAt >= (local.get(x.id)?.updatedAt ?? ''));
-      const changed = newer.filter((x) => JSON.stringify(x) !== JSON.stringify(local.get(x.id)));
-      if (changed.length > 0) {
-        await info.repository.replaceMany(changed);
-        await info.store.getState().load();
-      }
-      for (const item of newer) state.synced[item.id] = stamp(item);
+  for (const [info, items] of groups) {
+    const local = new Map((await info.repository.list({ includeDeleted: true })).map((x) => [x.id, x]));
+    // 下載途中使用者又改了同一筆時，保留較新的本機版本，下一輪會上傳
+    const newer = items.filter((x) => x.updatedAt >= (local.get(x.id)?.updatedAt ?? ''));
+    const changed = newer.filter((x) => JSON.stringify(x) !== JSON.stringify(local.get(x.id)));
+    if (changed.length > 0) {
+      await info.repository.replaceMany(changed);
+      await info.store.getState().load();
     }
-  } finally {
-    applying = false;
+    for (const item of newer) state.synced[item.id] = stamp(item);
   }
 }
 
@@ -103,7 +95,12 @@ async function run(config: SyncConfig, onlyIfChanged: boolean) {
   const attempted = new Set<string>();
   let tagsChanged = false;
   for (let round = 0; ; round++) {
-    const pending = (await readLocal())
+    const local = await readLocal();
+    if (local.length === 0 && Object.keys(state.synced).length > 0) {
+      // 刪除的資料也會留著，所以完全空白代表瀏覽器把資料清掉了，要從雲端重新下載
+      state = emptyState();
+    }
+    const pending = local
       .filter(({ item }) => state.synced[item.id] !== stamp(item) && !attempted.has(item.id + stamp(item)))
       .map(({ info, item }) => toChange(info.name, item));
     if (onlyIfChanged && round === 0 && pending.length === 0) return;
@@ -231,7 +228,7 @@ export async function resumeSync(mode: 'merge' | 'overwrite'): Promise<void> {
 export function startAutoSync(): () => void {
   let editTimer: ReturnType<typeof setTimeout> | undefined;
   const pushSoon = () => {
-    if (applying || !readConfig()) return;
+    if (!readConfig()) return;
     clearTimeout(editTimer);
     editTimer = setTimeout(async () => {
       await running; // 等進行中的那次結束，才不會漏掉剛才的編輯

@@ -5,7 +5,7 @@ import type { Attachment, EntityType } from '@/core/types';
 import { newId } from '@/core/utils/id';
 import { compressImage, type Fit } from './compress';
 
-// 圖片存在 IndexedDB：localStorage 只有約 5MB，幾張照片就會滿
+// 圖片與文字資料放在不同的 IndexedDB 資料庫
 const store = createStore('growth-os-images', 'images');
 // 圖庫用的小圖，隨時可以重做，所以不備份也不同步
 const thumbs = createStore('growth-os-thumbs', 'thumbs');

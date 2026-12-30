@@ -5,6 +5,7 @@ import { LocalRepository } from '@/core/repository/local';
 import { loadAll, useArticles, useTasks } from '@/core/store';
 import { tagSchema } from '@/core/types';
 import { toDateKey } from '@/core/utils/date';
+import { resetStorage } from './storage';
 
 beforeEach(async () => {
   localStorage.clear();
@@ -53,7 +54,7 @@ it('儲存的內容被其他分頁或匯入改過時，會讀到新的內容', a
   expect((await b.list()).map((t) => t.name)).toEqual(['A', 'B', 'C']);
   (await a.list({ includeDeleted: true })).pop(); // 呼叫的人改動陣列不影響資料
   expect(await a.list()).toHaveLength(3);
-  localStorage.clear();
+  await resetStorage();
   expect(await a.list()).toEqual([]);
 });
 

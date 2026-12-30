@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createBackup, parseBackup, restoreBackup, type Backup } from '@/core/backup';
-import { STORAGE_PREFIX } from '@/core/repository/local';
 import { StorageFullError } from '@/core/repository/types';
 import { loadAll, useIdeas, useTasks } from '@/core/store';
+import { dumpStored, readStored, resetStorage, writeStored } from './storage';
 
-// jsdom 沒有 IndexedDB，這裡用記憶體代替
+// 圖片用記憶體代替
 const db = vi.hoisted(() => ({ images: new Map<string, Blob>(), snapshots: [] as unknown[] }));
 vi.mock('@/core/images', () => ({
   readAllImages: async () => [...db.images],
@@ -16,7 +16,6 @@ vi.mock('@/core/backup/snapshots', () => ({
 }));
 
 beforeEach(async () => {
-  localStorage.clear();
   db.images.clear();
   db.snapshots.length = 0;
   await loadAll();
@@ -24,7 +23,7 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 const titles = () => useTasks.getState().items.map((t) => t.title);
-const dump = () => JSON.stringify({ ...localStorage });
+const dump = async () => JSON.stringify(await dumpStored());
 const roundTrip = async () => parseBackup(JSON.stringify(await createBackup()));
 
 it('清空後可以完整還原，包含已刪除的資料與圖片', async () => {
@@ -36,7 +35,7 @@ it('清空後可以完整還原，包含已刪除的資料與圖片', async () =
   const before = await createBackup();
   const file = JSON.stringify(before);
 
-  localStorage.clear();
+  await resetStorage();
   db.images.clear();
   await loadAll();
   await restoreBackup(parseBackup(file));
@@ -66,7 +65,7 @@ it('有問題的檔案會被拒絕並說明原因', async () => {
   const good = await createBackup();
   const task = good.collections.tasks![0] as object;
   const file = (change: object) => JSON.stringify({ ...good, ...change });
-  const before = dump();
+  const before = await dump();
 
   expect(() => parseBackup(JSON.stringify(good).slice(0, 80))).toThrow('不是完整的 JSON');
   expect(() => parseBackup('{"foo":1}')).toThrow('不是成長 OS');
@@ -76,22 +75,23 @@ it('有問題的檔案會被拒絕並說明原因', async () => {
     '「待辦」的第 2 筆',
   );
   expect(() => parseBackup(file({ collections: { tasks: [task, task] } }))).toThrow('第 2 筆');
-  expect(dump()).toBe(before);
+  expect(await dump()).toBe(before);
 });
 
 it('寫入途中空間不足，全部還原', async () => {
   await useIdeas.getState().add({ content: '新想法' });
   const backup = await roundTrip();
   await useTasks.getState().add({ title: '現有' });
-  const before = dump();
-  const original = Storage.prototype.setItem;
+  const before = await dump();
+  const original = IDBObjectStore.prototype.put;
   let calls = 0;
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, v) {
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, v, k) {
     if (++calls === 4) throw new DOMException('full', 'QuotaExceededError');
-    original.call(this, k, v);
+    return original.call(this, v, k);
   });
   await expect(restoreBackup(backup)).rejects.toThrow(StorageFullError);
-  expect(JSON.parse(dump())).toEqual(JSON.parse(before));
+  expect(calls).toBe(4);
+  expect(await dump()).toBe(before);
 });
 
 it('自動備份失敗時不會動到現有資料', async () => {
@@ -104,10 +104,10 @@ it('自動備份失敗時不會動到現有資料', async () => {
 });
 
 it('損壞的資料也會原封不動進入備份', async () => {
-  localStorage.setItem(`${STORAGE_PREFIX}tasks`, '{壞掉');
+  await writeStored('tasks', '{壞掉');
   const backup = await roundTrip();
   expect(backup.unreadable).toEqual({ tasks: '{壞掉' });
-  localStorage.clear();
+  await resetStorage();
   await restoreBackup(backup);
-  expect(localStorage.getItem(`${STORAGE_PREFIX}tasks`)).toBe('{壞掉');
+  expect(await readStored('tasks')).toBe('{壞掉');
 });

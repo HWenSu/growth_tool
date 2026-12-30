@@ -29,7 +29,7 @@ npm run build    # 型別檢查並產生正式版本
 | `src/app` | 版型、路由、主題 |
 | `src/app/nav.ts` | 導覽項目，新增頁面從這裡開始 |
 | `src/core/types` | 所有資料的格式定義 |
-| `src/core/repository` | 資料存取介面與 localStorage 實作 |
+| `src/core/repository` | 資料存取介面與瀏覽器（IndexedDB）實作 |
 | `src/core/store` | 畫面使用的資料 store，更換後端時改這裡 |
 | `src/core/images` | 圖片壓縮與 IndexedDB 儲存 |
 | `src/core/timer` | 蕃茄鐘計時核心 |
@@ -66,6 +66,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 7. 作品集案例圖片（`src/core/services/caseImages.ts`）
 - [x] 8. 靈感圖庫（`src/core/services/imageIdeas.ts`）
 - [x] 9. 貼網址自動帶入標題（`src/core/services/pageTitle.ts`、`gas/Code.gs`）
+- [x] 10. 擴大儲存空間，文字資料改存 IndexedDB（`src/core/repository/db.ts`）
 
 ## Phase 4 進度
 

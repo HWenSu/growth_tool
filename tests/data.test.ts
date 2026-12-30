@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { LocalRepository, STORAGE_PREFIX } from '@/core/repository/local';
+import { LocalRepository } from '@/core/repository/local';
 import { DataUnreadableError, StorageFullError } from '@/core/repository/types';
 import { loadAll, useGoals, useIdeas, useTasks } from '@/core/store';
 import { taskSchema, type Task } from '@/core/types';
 import { toDateKey, toWeekKey } from '@/core/utils/date';
 import { newId } from '@/core/utils/id';
 import { fitWithin } from '@/core/images/compress';
+import { readStored, writeStored } from './storage';
 
-const KEY = `${STORAGE_PREFIX}tasks`;
 const repo = () => new LocalRepository<Task>('tasks', taskSchema);
 const tasks = () => useTasks.getState();
 
@@ -73,7 +73,7 @@ describe('store', () => {
 
   it('空間不足時還原畫面並回報錯誤', async () => {
     const task = await tasks().add({ title: 'A' });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
     await expect(tasks().add({ title: 'B' })).rejects.toThrow(StorageFullError);
@@ -83,8 +83,10 @@ describe('store', () => {
   it('另一個分頁修改後會自動更新', async () => {
     const task = await tasks().add({ title: 'A' });
     await repo().upsertMany([{ ...task, title: '別的分頁' }]);
-    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    const other = new BroadcastChannel('growth-os-data');
+    other.postMessage(['tasks']);
     await vi.waitFor(() => expect(tasks().items[0]?.title).toBe('別的分頁'));
+    other.close();
   });
 });
 
@@ -92,18 +94,18 @@ describe('資料保護', () => {
   it.each(['{壞掉', '{"version":1,"items":[{"id":"x"}]}', '{"version":99,"items":[]}'])(
     '無法辨識的內容不會被覆蓋：%s',
     async (raw) => {
-      localStorage.setItem(KEY, raw);
+      await writeStored('tasks', raw);
       await loadAll();
       expect(tasks().error).toBeInstanceOf(DataUnreadableError);
       await expect(tasks().add({ title: '新' })).rejects.toThrow(DataUnreadableError);
-      expect(localStorage.getItem(KEY)).toBe(raw);
+      expect(await readStored('tasks')).toBe(raw);
     },
   );
 
   it('舊資料缺少新欄位時自動補預設值', async () => {
     const now = new Date().toISOString();
-    localStorage.setItem(
-      KEY,
+    await writeStored(
+      'tasks',
       JSON.stringify({ version: 1, items: [{ id: 'task_1', title: '舊', createdAt: now, updatedAt: now }] }),
     );
     expect((await repo().list())[0]).toMatchObject({ title: '舊', links: [], deletedAt: null });

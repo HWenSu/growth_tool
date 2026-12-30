@@ -62,8 +62,8 @@ function LoadErrors() {
   if (errors.length === 0) return null;
   return (
     <div role="alert" className="mb-6 max-w-2xl rounded-lg border border-danger bg-surface p-4 text-sm">
-      {errors.map((e) => (
-        <p key={e.message}>{e.message}</p>
+      {[...new Set(errors.map((e) => e.message))].map((message) => (
+        <p key={message}>{message}</p>
       ))}
     </div>
   );

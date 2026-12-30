@@ -1,66 +1,88 @@
 import { z } from 'zod';
 import type { BaseEntity } from '@/core/types';
-import { DataUnreadableError, StorageFullError, type Repository } from './types';
+import { changeText, FORMAT_VERSION, markPending, onTextChange, readText, serialize } from './db';
+import { DataUnreadableError, type Repository } from './types';
 
-export const STORAGE_PREFIX = 'growth-os:data:';
-/** 資料格式有「無法靠預設值補齊」的改變時才加 1，並撰寫轉換程式 */
-const FORMAT_VERSION = 1;
-
-/** 把一種資料存成 localStorage 裡的一個 key */
+/** 把一種資料存在這個瀏覽器裡 */
 export class LocalRepository<T extends BaseEntity> implements Repository<T> {
-  private readonly key: string;
   /** 上次讀寫的內容。沒有被改過就不用重新解析整份資料，存檔才不會越來越慢 */
   private cache: { raw: string; items: T[] } | null = null;
   private readonly file: z.ZodType<{ version: number; items: T[] }>;
+  /** 依呼叫順序一件一件做，後面的讀取一定看得到前面的寫入 */
+  private last: Promise<unknown> = Promise.resolve();
+
+  /** 排隊中、還沒開始寫的編輯。資料很多時連續打字，合成一次寫入才跟得上 */
+  private batch: { items: T[]; saved: Promise<void> } | null = null;
 
   constructor(
     private readonly collection: string,
     private readonly schema: z.ZodType<T>,
   ) {
-    this.key = STORAGE_PREFIX + collection;
     this.file = z.object({ version: z.literal(FORMAT_VERSION), items: z.array(schema) });
   }
 
   async list({ includeDeleted = false } = {}): Promise<T[]> {
-    const items = this.read();
+    const items = await this.enqueue(async () => this.parse(await readText(this.collection)));
     return includeDeleted ? [...items] : items.filter((item) => item.deletedAt === null);
   }
 
   async upsertMany(items: T[]): Promise<void> {
-    // 每次都重新讀取再合併，才不會蓋掉另一個分頁剛存的資料
-    const byId = new Map(this.read().map((item) => [item.id, item]));
-    for (const item of items) {
-      const updatedAt = laterThan(byId.get(item.id), item.updatedAt);
-      byId.set(item.id, this.schema.parse({ ...item, updatedAt }));
+    const valid = items.map((item) => this.schema.parse(item));
+    if (valid.length === 0) return;
+    const clear = markPending(this.collection, valid);
+    try {
+      if (this.batch) this.batch.items.push(...valid);
+      else {
+        const items = [...valid];
+        const saved = this.change((byId) => {
+          for (const item of items) byId.set(item.id, { ...item, updatedAt: laterThan(byId.get(item.id), item.updatedAt) });
+        });
+        this.batch = { items, saved };
+      }
+      await this.batch.saved;
+    } finally {
+      clear();
     }
-    this.write([...byId.values()]);
   }
 
   async replaceMany(items: T[]): Promise<void> {
-    const byId = new Map(this.read().map((item) => [item.id, item]));
-    for (const item of items) byId.set(item.id, this.schema.parse(item));
-    this.write([...byId.values()]);
-  }
-
-  async remove(id: string): Promise<void> {
-    const now = new Date().toISOString();
-    this.write(
-      this.read().map((item) => (item.id === id ? { ...item, deletedAt: now, updatedAt: laterThan(item, now) } : item)),
-    );
+    const valid = items.map((item) => this.schema.parse(item));
+    await this.change((byId) => {
+      for (const item of valid) {
+        // 寫入前使用者又改了同一筆時，保留較新的本機版本
+        if (item.updatedAt >= (byId.get(item.id)?.updatedAt ?? '')) byId.set(item.id, item);
+      }
+    });
   }
 
   subscribe(onChange: () => void): () => void {
-    // storage 事件只在「其他分頁」修改時觸發；key 為 null 代表整個被清空
-    const handler = (e: StorageEvent) => {
-      if (e.key === this.key || e.key === null) onChange();
-    };
-    window.addEventListener('storage', handler);
-    return () => window.removeEventListener('storage', handler);
+    return onTextChange(this.collection, onChange);
   }
 
-  private read(): T[] {
-    const raw = localStorage.getItem(this.key);
-    if (raw === null) return [];
+  private enqueue<R>(task: () => Promise<R>): Promise<R> {
+    const result = this.last.then(task);
+    this.last = result.catch(() => {});
+    return result;
+  }
+
+  /** 每次都以最新存著的內容合併，才不會蓋掉另一個分頁剛存的資料 */
+  private change(apply: (byId: Map<string, T>) => void): Promise<void> {
+    return this.enqueue(async () => {
+      this.batch = null; // 輪到了，之後的編輯放到下一批；這次失敗也不影響下一批
+      let next: { raw: string; items: T[] } | null = null;
+      await changeText(this.collection, (raw) => {
+        const byId = new Map(this.parse(raw).map((item) => [item.id, item]));
+        apply(byId);
+        const items = [...byId.values()];
+        next = { raw: serialize(items), items };
+        return next.raw;
+      });
+      this.cache = next; // 確定寫入後才記住
+    });
+  }
+
+  private parse(raw: string | undefined): T[] {
+    if (raw === undefined) return [];
     if (raw === this.cache?.raw) return this.cache.items;
     try {
       const { items } = this.file.parse(JSON.parse(raw));
@@ -69,12 +91,6 @@ export class LocalRepository<T extends BaseEntity> implements Repository<T> {
     } catch (error) {
       throw new DataUnreadableError(this.collection, raw, error);
     }
-  }
-
-  private write(items: T[]): void {
-    const raw = serialize(items);
-    setItem(this.key, raw);
-    this.cache = { raw, items };
   }
 }
 
@@ -86,43 +102,3 @@ const laterThan = (previous: BaseEntity | undefined, updatedAt: string) =>
   previous && previous.updatedAt >= updatedAt
     ? new Date(Date.parse(previous.updatedAt) + 1).toISOString()
     : updatedAt;
-
-/** 一種資料實際寫進 localStorage 的內容 */
-export const serialize = (items: unknown[]) => JSON.stringify({ version: FORMAT_VERSION, items });
-
-function setItem(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    if (error instanceof DOMException && /quota/i.test(error.name)) throw new StorageFullError(error);
-    throw error;
-  }
-}
-
-/** 一次取代多種資料。任何一種寫入失敗，就全部還原成原本的內容 */
-export function replaceCollections(contents: Record<string, string>): void {
-  const keys = Object.keys(contents).map((name) => STORAGE_PREFIX + name);
-  const previous = keys.map((key) => [key, localStorage.getItem(key)] as const);
-  const clear = () => keys.forEach((key) => localStorage.removeItem(key));
-  try {
-    clear(); // 先清空再寫入，新舊資料才不會同時佔用空間
-    for (const [name, content] of Object.entries(contents)) setItem(STORAGE_PREFIX + name, content);
-  } catch (error) {
-    clear();
-    for (const [key, content] of previous) if (content !== null) localStorage.setItem(key, content);
-    throw error;
-  }
-}
-
-/** 多數瀏覽器的 localStorage 上限約為 500 萬個字元 */
-export const LOCAL_CHAR_LIMIT = 5_000_000;
-
-/** localStorage 目前存了多少字元 */
-export function localCharsUsed(): number {
-  let chars = 0;
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)!;
-    chars += key.length + (localStorage.getItem(key)?.length ?? 0);
-  }
-  return chars;
-}
