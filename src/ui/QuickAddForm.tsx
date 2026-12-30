@@ -18,11 +18,13 @@ export function QuickAddForm({ label, onAdd, variant = 'primary', hint }: Props)
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return setError(`請輸入${label}。`);
+    // 送出就清空，存檔期間才能接著打下一筆，連按兩次也不會重複；存不進去再放回來
+    setText('');
+    setError('');
     try {
       await onAdd(text.trim());
-      setText('');
-      setError('');
     } catch (err) {
+      setText((now) => now || text);
       setError((err as Error).message);
     }
   };

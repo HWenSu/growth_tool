@@ -25,12 +25,13 @@ export function Chapters({ course }: { course: Course }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    setText('');
+    setError('');
     try {
       const ids = await addChapters(course.id, text);
-      setText('');
-      setError('');
       setUndo({ text: `已加入 ${ids.length} 章`, run: (list) => list.filter((c) => !ids.includes(c.id)) });
     } catch (err) {
+      setText((now) => now || text);
       setError((err as Error).message);
     }
   };

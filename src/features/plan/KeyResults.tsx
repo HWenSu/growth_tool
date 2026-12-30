@@ -94,13 +94,16 @@ function AddKeyResult({ onAdd }: { onAdd: (kr: KeyResult) => Promise<void> }) {
     const amount = parseAmount(target);
     if (!title.trim()) return setError('請輸入成果名稱。');
     if (!amount) return setError('目標數字要大於 0。');
+    setTitle('');
+    setTarget('');
+    setUnit('');
+    setError('');
     try {
       await onAdd({ id: newId('kr'), title: title.trim(), current: 0, target: amount, unit: unit.trim() });
-      setTitle('');
-      setTarget('');
-      setUnit('');
-      setError('');
     } catch (err) {
+      setTitle((now) => now || title);
+      setTarget((now) => now || target);
+      setUnit((now) => now || unit);
       setError((err as Error).message);
     }
   };

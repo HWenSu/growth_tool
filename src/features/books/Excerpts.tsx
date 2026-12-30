@@ -122,14 +122,14 @@ function NewExcerpt({ bookId }: { bookId: string }) {
     e.preventDefault();
     if (!text.trim()) return setError('請輸入摘錄內容。');
     if (page.trim() && toPage(page) === null) return setError('頁碼請輸入數字，或留空。');
+    setText('');
+    setPage('');
+    setError('');
     try {
-      draft.current = { text: '', page: '' }; // 存檔途中關掉也不會重複新增
       await addExcerpt(bookId, text, toPage(page));
-      setText('');
-      setPage('');
-      setError('');
     } catch (err) {
-      draft.current = { text, page };
+      setText((now) => now || text);
+      setPage((now) => now || page);
       setError((err as Error).message);
     }
   };

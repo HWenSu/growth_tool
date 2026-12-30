@@ -25,12 +25,13 @@ export function TaskTime({ task }: { task: Task }) {
 
   const log = async () => {
     if (!minutes) return setError('請選擇花了多久。');
+    setMinutes(null); // 連按兩次也只記一筆
+    setError('');
     try {
       setLogged(await logTime(task, minutes));
       setLogging(false);
-      setMinutes(null);
-      setError('');
     } catch (e) {
+      setMinutes(minutes);
       report(e as Error);
     }
   };

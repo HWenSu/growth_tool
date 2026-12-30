@@ -105,14 +105,16 @@ function NewCard({ onAdded }: { onAdded: (kind: Card['kind']) => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!front.trim()) return setError(`請輸入${cardKindLabel(kind)}。`);
+    setFront('');
+    setBack('');
+    setError('');
+    first.current?.focus(); // 方便連續輸入
     try {
       await addCard({ front, back, kind });
-      setFront('');
-      setBack('');
-      setError('');
       onAdded(kind);
-      first.current?.focus(); // 方便連續輸入
     } catch (err) {
+      setFront((now) => now || front);
+      setBack((now) => now || back);
       setError((err as Error).message);
     }
   };

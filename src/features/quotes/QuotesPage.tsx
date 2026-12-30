@@ -71,12 +71,14 @@ function NewQuote() {
     if (!text.trim()) return setError('請輸入句子。');
     // 已經另外填了出處，就完整保留句子
     const input = source.trim() ? { text, source: source.trim() } : splitSource(text);
+    setText('');
+    setSource('');
+    setError('');
     try {
       await addQuote(input);
-      setText('');
-      setSource('');
-      setError('');
     } catch (err) {
+      setText((now) => now || text);
+      setSource((now) => now || source);
       setError((err as Error).message);
     }
   };
