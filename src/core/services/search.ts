@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useTableRows, useTables, useTags, useTasks } from '@/core/store';
+import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useReviews, useTableRows, useTables, useTags, useTasks } from '@/core/store';
 import { matchesQuery, matchesTags } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
@@ -11,9 +11,10 @@ import { describeFrequency } from './habits';
 import { firstLine } from './links';
 import { describeGoalPeriod, goalPath } from './plan';
 import { projectStatusLabel } from './projects';
+import { describeReview, isWritten, reviewPath } from './reviewNotes';
 import { rowText, rowTitle } from './tables';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card' | 'table';
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card' | 'table' | 'review';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
@@ -28,6 +29,7 @@ export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'quote', label: '金句' },
   { value: 'card', label: '語言卡片' },
   { value: 'table', label: '表格' },
+  { value: 'review', label: '回顧' },
 ];
 
 export interface SearchItem {
@@ -61,6 +63,7 @@ export function useSearchItems(): SearchItem[] {
   const cards = useCards((s) => s.items);
   const tables = useTables((s) => s.items);
   const rows = useTableRows((s) => s.items);
+  const reviews = useReviews((s) => s.items);
 
   return useMemo(() => {
     const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
@@ -132,9 +135,13 @@ export function useSearchItems(): SearchItem[] {
           to: `/tables?table=${table.id}&open=${r.id}`, body: rowText(table, r).replace(/\n+/g, '\n').trim(), info: table.title,
         }];
       }),
+      ...reviews.filter(isWritten).map((r): SearchItem => ({
+        ...base(r), type: 'review', title: `${describeReview(r)}回顧`, to: reviewPath(r),
+        body: [r.good, r.learned, r.next].filter(Boolean).join('\n'), info: '',
+      })),
     ];
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows]);
+  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews]);
 }
 
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */

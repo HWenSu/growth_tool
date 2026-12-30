@@ -8,6 +8,7 @@ import { Button } from '@/ui/Button';
 import { InlineUndo } from '@/ui/InlineUndo';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { Segmented } from '@/ui/Segmented';
+import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 import { UrlField } from '@/ui/UrlField';
@@ -64,6 +65,7 @@ export function ArticleDetail({ article, onDone }: { article: Article; onDone: (
         )}
       </div>
       <LinkedItems title="來自" items={source} />
+      <RelatedItems item={article} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button variant="danger" className="-ml-4" onClick={removeArticle}>刪除文章</Button>
     </div>

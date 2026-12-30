@@ -7,6 +7,7 @@ import type { Idea } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button } from '@/ui/Button';
 import { LinkedItems } from '@/ui/LinkedItems';
+import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 
@@ -83,6 +84,7 @@ export function IdeaDetail({ idea, onDone }: { idea: Idea; onDone: () => void })
         </div>
       </section>
 
+      <RelatedItems item={idea} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button
         variant="danger"

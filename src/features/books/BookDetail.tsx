@@ -8,6 +8,7 @@ import { DateField } from '@/ui/DateField';
 import { NumberField } from '@/ui/NumberField';
 import { Progress } from '@/ui/Progress';
 import { Segmented } from '@/ui/Segmented';
+import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 import { Excerpts } from './Excerpts';
@@ -97,6 +98,7 @@ export function BookDetail({ book, onDone }: { book: Book; onDone: () => void })
         <RichText label="心得" value={book.noteHtml} onSave={(noteHtml) => update(book.id, { noteHtml })} />
       </Suspense>
       <TagField value={book.tagIds} onChange={(tagIds) => update(book.id, { tagIds }).catch(report)} />
+      <RelatedItems item={book} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button variant="danger" className="-ml-4" onClick={removeBook}>刪除這本書</Button>
     </div>

@@ -7,6 +7,7 @@ import { Button } from '@/ui/Button';
 import { DateField } from '@/ui/DateField';
 import { LinkList } from '@/ui/LinkList';
 import { Segmented } from '@/ui/Segmented';
+import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 import { UrlField } from '@/ui/UrlField';
@@ -58,6 +59,7 @@ export function CourseDetail({ course, onDone }: { course: Course; onDone: () =>
         <RichText label="筆記" value={course.noteHtml} onSave={(noteHtml) => update(course.id, { noteHtml })} />
       </Suspense>
       <TagField value={course.tagIds} onChange={(tagIds) => update(course.id, { tagIds }).catch(report)} />
+      <RelatedItems item={course} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button variant="danger" className="-ml-4" onClick={removeCourse}>刪除課程</Button>
     </div>

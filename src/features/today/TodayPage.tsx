@@ -8,8 +8,9 @@ import { useHabitDates } from '@/core/services/habits';
 import { upcomingMilestones } from '@/core/services/milestones';
 import { goalPercent } from '@/core/services/plan';
 import { quoteOfDay } from '@/core/services/quotes';
+import { reviewPath, reviewToWrite } from '@/core/services/reviewNotes';
 import { todayHabits, todayTasks } from '@/core/services/today';
-import { useCards, useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useQuotes, useTasks } from '@/core/store';
+import { useCards, useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useQuotes, useReviews, useTasks } from '@/core/store';
 import { isActive, useTimer } from '@/core/timer/timer';
 import type { Task } from '@/core/types';
 import { isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
@@ -21,6 +22,7 @@ import { TaskList } from '@/ui/task/TaskList';
 import { TaskQuickAdd } from '@/ui/task/TaskQuickAdd';
 import { useOpenItem } from '@/ui/useOpenItem';
 import { useToday } from '@/ui/useToday';
+import { Revisit } from './Revisit';
 import { HabitChecklist } from './HabitChecklist';
 
 const GROUP_LIMIT = 5;
@@ -34,6 +36,9 @@ export function TodayPage() {
   const inbox = useIdeas((s) => s.items.filter((i) => i.status === 'inbox').length);
   const cardsDue = dueCards(useCards((s) => s.items), today).length;
   const milestones = upcomingMilestones(useProjects((s) => s.items), today);
+  // 還沒有任何完成紀錄時，沒有東西可以回顧
+  const reviews = useReviews((s) => s.items);
+  const review = tasks.some((t) => t.status === 'done') ? reviewToWrite(reviews, today) : null;
   const { openId, open, close } = useOpenItem();
 
   const { focus, week: later, done } = todayTasks(tasks, today);
@@ -99,12 +104,19 @@ export function TodayPage() {
               <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
             </Link>
           )}
+          {review && (
+            <Link to={reviewPath(review)} className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
+              寫下{review.label}的回顧
+              <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
+            </Link>
+          )}
           {inbox > 0 && (
             <Link to="/inbox" className="flex min-h-12 items-center justify-between rounded-xl border border-line bg-surface px-4">
               收件匣有 {inbox} 則待整理
               <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
             </Link>
           )}
+          <Revisit today={today} />
         </div>
       </div>
 

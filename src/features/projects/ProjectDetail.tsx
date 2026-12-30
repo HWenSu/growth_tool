@@ -8,9 +8,11 @@ import { Button, inputClass } from '@/ui/Button';
 import { FocusTime } from '@/ui/FocusTime';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { StartFocusButton } from '@/ui/StartFocusButton';
+import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
 import { SubTasks } from '@/ui/task/SubTasks';
 import { showToast } from '@/ui/toast';
+import { CaseStudy } from './CaseStudy';
 import { Milestones } from './Milestones';
 
 // 編輯器檔案較大，打開專案時才載入
@@ -18,6 +20,7 @@ const RichText = lazy(() => import('@/ui/RichText').then((m) => ({ default: m.Ri
 
 export function ProjectDetail({ project, onDone }: { project: Project; onDone: () => void }) {
   const [error, setError] = useState('');
+  const [showCase, setShowCase] = useState(false);
   const tasks = useTasks((s) => s.items).filter((t) => t.projectId === project.id);
   const source = useConvertedFrom('project', project.id);
   const { update, remove, restore } = useProjects.getState();
@@ -33,6 +36,8 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
       report(e as Error);
     }
   };
+
+  if (showCase) return <CaseStudy project={project} onBack={() => setShowCase(false)} />;
 
   return (
     <div className="space-y-6">
@@ -60,6 +65,12 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
       </Suspense>
       <TagField value={project.tagIds} onChange={(tagIds) => update(project.id, { tagIds }).catch(report)} />
       <LinkedItems title="來自" items={source} />
+      <section>
+        <h3 className="text-sm">作品集</h3>
+        <p className="mt-1 text-sm text-muted">用這個專案的紀錄，整理出背景、過程與成果的案例草稿。</p>
+        <Button className="mt-2" onClick={() => setShowCase(true)}>整理成案例</Button>
+      </section>
+      <RelatedItems item={project} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div>
         <Button variant="danger" className="-ml-4" onClick={removeProject}>

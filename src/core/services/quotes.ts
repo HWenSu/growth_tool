@@ -1,5 +1,6 @@
 import { useLinks, useQuotes } from '@/core/store';
 import type { Book, Quote } from '@/core/types';
+import { dailyOrder } from '@/core/utils/pick';
 import { captureIdea } from './ideas';
 
 /** 常見的修辭，點一下就加上同名的共用標籤 */
@@ -44,19 +45,5 @@ export async function addInspiredIdea(quoteId: string, content: string) {
   return idea;
 }
 
-function score(text: string): number {
-  let hash = 2166136261;
-  for (const char of text) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619);
-  // 多攪拌一次，否則只差一個字的日期會得到相近的分數
-  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
-  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
-  return (hash ^ (hash >>> 16)) >>> 0;
-}
-
-/** 每天固定一則：同一天在每台裝置上都相同，刪掉別的句子也不會跟著換 */
-export function quoteOfDay(quotes: Quote[], today: string): Quote | undefined {
-  return quotes.reduce<Quote | undefined>(
-    (best, q) => (!best || score(today + q.id) > score(today + best.id) ? q : best),
-    undefined,
-  );
-}
+/** 每天固定一則 */
+export const quoteOfDay = (quotes: Quote[], today: string): Quote | undefined => dailyOrder(quotes, today)[0];

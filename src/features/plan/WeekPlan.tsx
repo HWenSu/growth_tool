@@ -24,6 +24,7 @@ import { useToday } from '@/ui/useToday';
 import { GoalDetail } from './GoalDetail';
 import { GoalRow } from './GoalRow';
 import { PeriodNav } from './PeriodNav';
+import { ReviewNote } from './ReviewNote';
 
 const WEEK = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
 
@@ -128,6 +129,8 @@ export function WeekPlan() {
           <HabitWeekList habits={habits} week={week} onOpen={openItem} />
         </section>
       )}
+
+      {week <= current && <ReviewNote key={week} period="week" periodKey={week} />}
 
       <Backlog week={week} tasks={tasks} onOpen={openItem} />
 

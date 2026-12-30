@@ -8,6 +8,7 @@ import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { QuickAddForm } from '@/ui/QuickAddForm';
+import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 
@@ -57,6 +58,7 @@ export function QuoteDetail({ quote, onDone }: { quote: Quote; onDone: () => voi
         <RichText label="賞析" value={quote.noteHtml} onSave={(noteHtml) => update(quote.id, { noteHtml })} />
       </Suspense>
       <LinkedItems title="來自" items={from} />
+      <RelatedItems item={quote} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button variant="danger" className="-ml-4" onClick={removeQuote}>刪除金句</Button>
     </div>

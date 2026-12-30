@@ -6,6 +6,7 @@ import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button } from '@/ui/Button';
 import { LinkedItems } from '@/ui/LinkedItems';
 import { LinkList } from '@/ui/LinkList';
+import { RelatedItems } from '@/ui/RelatedItems';
 import { TagField } from '@/ui/TagPicker';
 import { showToast } from '@/ui/toast';
 
@@ -36,6 +37,7 @@ export function QaDetail({ qa, onDone }: { qa: Qa; onDone: () => void }) {
       <LinkList title="來源連結" links={qa.links} onSave={(links) => update(qa.id, { links })} />
       <TagField value={qa.tagIds} onChange={(tagIds) => update(qa.id, { tagIds }).catch(report)} />
       <LinkedItems title="來自" items={source} />
+      <RelatedItems item={qa} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button variant="danger" className="-ml-4" onClick={removeQa}>刪除問答</Button>
     </div>

@@ -9,6 +9,7 @@ import { GoalDetail } from './GoalDetail';
 import { GoalRow } from './GoalRow';
 import { PeriodNav } from './PeriodNav';
 import { Review } from './Review';
+import { ReviewNote } from './ReviewNote';
 
 /** 月計畫與年計畫：上面是目標，下面是回顧 */
 export function PeriodPlan({ period, periodKey, current }: { period: Period; periodKey: string; current: string }) {
@@ -51,6 +52,7 @@ export function PeriodPlan({ period, periodKey, current }: { period: Period; per
       </section>
 
       <Review key={periodKey} period={period} periodKey={periodKey} />
+      {periodKey <= current && <ReviewNote key={`note-${periodKey}`} period={period} periodKey={periodKey} />}
 
       {opened && (
         <Drawer title={`${unit}目標`} onClose={close}>

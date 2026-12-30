@@ -234,6 +234,27 @@ export const tableRowSchema = baseEntity.extend({
   sortOrder,
 });
 
+/** 一段期間的回顧，每段期間一篇 */
+export const reviewSchema = taggable
+  .extend({
+    period: z.enum(['week', 'month', 'year']),
+    periodKey: z.string(),
+    good: z.string().default(''),
+    learned: z.string().default(''),
+    next: z.string().default(''),
+  })
+  .refine((r) => ({ week: /^\d{4}-W\d{2}$/, month: /^\d{4}-\d{2}$/, year: /^\d{4}$/ })[r.period].test(r.periodKey));
+
+/** 專案的作品集案例，每個專案一篇；null 代表使用自動整理的內容 */
+export const caseStudySchema = baseEntity.extend({
+  projectId: id,
+  background: z.string().nullable().default(null),
+  role: z.string().nullable().default(null),
+  process: z.string().nullable().default(null),
+  outcome: z.string().nullable().default(null),
+  reflection: z.string().nullable().default(null),
+});
+
 export type BaseEntity = z.infer<typeof baseEntity>;
 export type EntityType = z.infer<typeof entityType>;
 export type Tag = z.infer<typeof tagSchema>;
@@ -254,3 +275,5 @@ export type Quote = z.infer<typeof quoteSchema>;
 export type Card = z.infer<typeof cardSchema>;
 export type Table = z.infer<typeof tableSchema>;
 export type TableRow = z.infer<typeof tableRowSchema>;
+export type ReviewNote = z.infer<typeof reviewSchema>;
+export type CaseStudy = z.infer<typeof caseStudySchema>;
