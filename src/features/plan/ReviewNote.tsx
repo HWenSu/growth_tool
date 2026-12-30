@@ -28,6 +28,8 @@ export function ReviewNote({ period, periodKey }: { period: ReviewPeriod; period
   }, [focused]);
 
   const review = findReview(reviews, period, periodKey);
+  // 只在打開頁面時決定，否則寫下第一個字清單就收合，版面會跳動
+  const [startOpen] = useState(() => !isWritten(review));
   const before = findReview(reviews, period, previousKey(period, periodKey));
   // 月和年的里程碑、書與課程，上方的回顧已經列出，這裡只補待辦
   const done = doneIn(sources, period, periodKey).filter((item) => period === 'week' || item.kind === '待辦');
@@ -45,7 +47,7 @@ export function ReviewNote({ period, periodKey }: { period: ReviewPeriod; period
         </div>
       )}
       {done.length > 0 && (
-        <details open={!isWritten(review)} className="mt-4 rounded-xl border border-line bg-surface">
+        <details open={startOpen} className="mt-4 rounded-xl border border-line bg-surface">
           <summary className="min-h-11 cursor-pointer px-4 py-3">{name.now}完成了 {done.length} 件{period === 'week' ? '事' : '待辦'}</summary>
           <ul className="px-4 pb-2">
             {shown.map((item) => (

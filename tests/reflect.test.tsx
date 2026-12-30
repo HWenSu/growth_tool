@@ -68,7 +68,7 @@ it('畫面：從今日頁提醒進入年度回顧，邊寫邊存，下一年會�
   fireEvent.click(screen.getByRole('link', { name: '寫下 2026 年的回顧' }));
   fireEvent.change(await screen.findByLabelText('接下來要調整什麼'), { target: { value: '每天早睡' } });
   await waitFor(() => expect(reviews()[0]?.next).toBe('每天早睡'));
-  expect(screen.getByText('這一年完成了 1 件待辦')).toBeTruthy();
+  expect(screen.getByText('這一年完成了 1 件待辦').closest('details')!.open).toBe(true); // 開始寫之後不會自己收合
   cleanup();
   at('2027-06-01T10:00:00');
   open('/plan?year=2027');
