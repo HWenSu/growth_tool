@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { create } from 'zustand';
 
 export type Theme = 'dark' | 'light';
 
@@ -26,8 +26,15 @@ export function applyTheme(theme: Theme) {
   }
 }
 
+const useThemeStore = create(() => ({ theme: readTheme() }));
+
+function setTheme(theme: Theme) {
+  applyTheme(theme);
+  useThemeStore.setState({ theme });
+}
+
+/** 設定頁與快速跳轉共用，任一處切換都會一起更新 */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(readTheme);
-  useEffect(() => applyTheme(theme), [theme]);
-  return { theme, setTheme, toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) };
+  const { theme } = useThemeStore();
+  return { theme, setTheme, toggleTheme: () => setTheme(theme === 'dark' ? 'light' : 'dark') };
 }

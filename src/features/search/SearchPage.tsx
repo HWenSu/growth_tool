@@ -10,7 +10,7 @@ import { FilterBar } from '@/ui/FilterBar';
 import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 
-const ICONS: Record<SearchType, LucideIcon> = {
+export const SEARCH_ICONS: Record<SearchType, LucideIcon> = {
   task: CircleCheckBig, project: FolderKanban, goal: Target, habit: Repeat, idea: Lightbulb, article: Newspaper, book: BookOpen, course: GraduationCap, qa: MessageCircleQuestionMark, quote: Quote, card: Languages, table: Table2, review: NotebookPen, daily: PenLine,
 };
 const PAGE = 30;
@@ -108,7 +108,7 @@ function Results({ items, query }: { items: SearchItem[]; query: string }) {
   return (
     <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
       {items.map((item) => {
-        const Icon = ICONS[item.type];
+        const Icon = SEARCH_ICONS[item.type];
         const snippet = excerpt(item.body, query);
         return (
           <li key={item.id}>
@@ -133,7 +133,7 @@ function Results({ items, query }: { items: SearchItem[]; query: string }) {
   );
 }
 
-function Marked({ text, query }: { text: string; query: string }) {
+export function Marked({ text, query }: { text: string; query: string }) {
   return highlight(text, query).map((part, i) =>
     part.hit ? <mark key={i} className="bg-transparent font-semibold text-accent">{part.text}</mark> : part.text,
   );

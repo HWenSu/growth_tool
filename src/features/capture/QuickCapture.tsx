@@ -12,6 +12,7 @@ import { showToast } from '@/ui/toast';
 
 const useCapture = create(() => ({ open: false }));
 export const openCapture = () => useCapture.setState({ open: true });
+export const isCapturing = () => useCapture.getState().open;
 const close = () => useCapture.setState({ open: false });
 
 /** 還沒存的文字先記著，不小心關掉或手機重新載入時不會不見 */

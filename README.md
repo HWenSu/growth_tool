@@ -69,6 +69,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 10. 擴大儲存空間，文字資料改存 IndexedDB（`src/core/repository/db.ts`）
 - [x] 11. 最近刪除（`src/core/services/trash.ts`）
 - [x] 12. 每週自動備份到 Google 雲端硬碟（`gas/Code.gs`，選用）
+- [x] 13. 快速跳轉，⌘K／Ctrl+K（`src/app/Jump.tsx`）
 
 ## Phase 4 進度
 

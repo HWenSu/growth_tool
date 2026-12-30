@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Ellipsis, Plus } from 'lucide-react';
+import { ArrowRight, Ellipsis, Plus } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLoadErrors } from '@/core/store';
 import { useSync } from '@/core/sync/config';
 import { openCapture, QuickCapture } from '@/features/capture/QuickCapture';
 import { useShortcut } from '@/ui/keyboard';
 import { Toaster } from '@/ui/toast';
+import { Jump, JUMP_KEYS, openJump } from './Jump';
 import { FocusLabel, TimerStatus } from './TimerStatus';
 import { InboxCount } from './InboxCount';
 import { ALL_ITEMS, NAV, TAB_PATHS, TABS, type NavItem } from './nav';
@@ -39,6 +40,7 @@ export function Layout() {
       </main>
       <TimerStatus title={TITLES[pathname] ? `${TITLES[pathname]}｜成長 OS` : '成長 OS'} />
       <QuickCapture />
+      <Jump />
       <Toaster />
       <BottomNav pathname={pathname} />
     </div>
@@ -83,6 +85,16 @@ function Sidebar() {
           <Plus size={18} aria-hidden />
           快速記錄
           <kbd aria-hidden className="rounded border border-current px-1.5 font-sans text-xs opacity-70">C</kbd>
+        </button>
+        <button
+          type="button"
+          onClick={openJump}
+          aria-keyshortcuts={JUMP_KEYS === '⌘K' ? 'Meta+K' : 'Control+K'}
+          className="mt-2 flex min-h-9 w-full items-center gap-3 rounded-lg px-2 text-[15px] text-muted hover:bg-raised hover:text-text"
+        >
+          <ArrowRight size={18} aria-hidden className="shrink-0" />
+          <span className="flex-1 text-left">快速跳轉</span>
+          <kbd aria-hidden className="rounded border border-line-strong px-1.5 font-sans text-xs">{JUMP_KEYS}</kbd>
         </button>
       </div>
       <nav aria-label="主選單" className="flex-1 overflow-y-auto px-4 pb-4">
