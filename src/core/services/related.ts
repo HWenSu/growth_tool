@@ -1,7 +1,7 @@
 import type { SearchItem, SearchType } from './search';
 
 /** 知識類的內容才推薦，待辦與習慣不算 */
-const KINDS: SearchType[] = ['article', 'book', 'course', 'qa', 'idea', 'quote', 'project', 'table'];
+const KINDS: SearchType[] = ['article', 'book', 'course', 'qa', 'idea', 'quote', 'project', 'product', 'table'];
 
 /** 標籤相同的其他內容。越少人用的標籤越能代表關聯，所以分數越高 */
 export function relatedItems(items: SearchItem[], self: { id: string; tagIds: string[] }, limit: number): SearchItem[] {

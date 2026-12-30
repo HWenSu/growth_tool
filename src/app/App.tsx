@@ -12,6 +12,7 @@ import { HabitsPage } from '@/features/habits/HabitsPage';
 import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { WeeklySetup } from '@/features/plan/WeeklySetup';
+import { ProductsPage } from '@/features/products/ProductsPage';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { TemplatesPage } from '@/features/projects/TemplatesPage';
 import { SearchPage } from '@/features/search/SearchPage';
@@ -34,6 +35,7 @@ const READY: Record<string, ReactElement> = {
   '/plan': <PlanPage />,
   '/calendar': <CalendarPage />,
   '/projects': <ProjectsPage />,
+  '/products': <ProductsPage />,
   '/tasks': <TasksPage />,
   '/focus': <FocusPage />,
   '/habits': <HabitsPage />,

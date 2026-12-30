@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useArticles, useBooks, useCards, useCourses, useDailyNotes, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useReviews, useTableRows, useTables, useTags, useTasks } from '@/core/store';
+import { useArticles, useBooks, useCards, useCourses, useDailyNotes, useGoals, useHabits, useIdeas, useProducts, useProjects, useQa, useQuotes, useReviews, useTableRows, useTables, useTags, useTasks } from '@/core/store';
 import type * as t from '@/core/types';
 import { matchesNormalized, matchesTags, normalize } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
@@ -12,15 +12,17 @@ import { isAnswered } from './qa';
 import { describeFrequency } from './habits';
 import { firstLine } from './links';
 import { describeGoalPeriod, goalPath } from './plan';
+import { productStatusLabel } from './products';
 import { projectStatusLabel } from './projects';
 import { describeReview, isWritten, reviewPath } from './reviewNotes';
 import { rowText, rowTitle } from './tables';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card' | 'table' | 'review' | 'daily';
+export type SearchType = 'task' | 'project' | 'product' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card' | 'table' | 'review' | 'daily';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
   { value: 'project', label: '專案' },
+  { value: 'product', label: '產品' },
   { value: 'goal', label: '目標' },
   { value: 'habit', label: '習慣' },
   { value: 'idea', label: '靈感' },
@@ -54,6 +56,7 @@ const IDEA_INFO = { inbox: '收件匣', kept: '', converted: '已轉換', archiv
 export interface SearchData {
   tasks: t.Task[];
   projects: t.Project[];
+  products: t.Product[];
   goals: t.Goal[];
   habits: t.Habit[];
   ideas: t.Idea[];
@@ -70,7 +73,7 @@ export interface SearchData {
 }
 
 /** 把各模組的資料整理成相同的格式，最近更新的在前。之後新增模組時，在這裡加一段即可 */
-export function toSearchItems({ tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews, daily }: SearchData): SearchItem[] {
+export function toSearchItems({ tasks, projects, products, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews, daily }: SearchData): SearchItem[] {
   const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
   const items: SearchItem[] = [
     ...tasks.map((t): SearchItem => ({
@@ -81,6 +84,11 @@ export function toSearchItems({ tasks, projects, goals, habits, ideas, articles,
     ...projects.map((p): SearchItem => ({
       ...base(p), type: 'project', title: p.title, to: `/projects?open=${p.id}`,
       body: [...p.milestones.map((m) => m.title), htmlToText(p.noteHtml)].join('\n').trim(), info: projectStatusLabel(p.status),
+    })),
+    ...products.map((p): SearchItem => ({
+      ...base(p), type: 'product', title: p.title, to: `/products?open=${p.id}`,
+      body: [p.pitch, htmlToText(p.noteHtml), ...p.links.map((l) => `${l.title} ${urlName(l.url)}`.trim())].filter(Boolean).join('\n'),
+      info: productStatusLabel(p.status),
     })),
     ...goals.map((g): SearchItem => ({
       ...base(g), type: 'goal', title: g.title, to: goalPath(g),
@@ -155,6 +163,7 @@ export function toSearchItems({ tasks, projects, goals, habits, ideas, articles,
 export function useSearchItems(): SearchItem[] {
   const tasks = useTasks((s) => s.items);
   const projects = useProjects((s) => s.items);
+  const products = useProducts((s) => s.items);
   const goals = useGoals((s) => s.items);
   const habits = useHabits((s) => s.items);
   const ideas = useIdeas((s) => s.items);
@@ -170,8 +179,8 @@ export function useSearchItems(): SearchItem[] {
   const daily = useDailyNotes((s) => s.items);
 
   return useMemo(
-    () => toSearchItems({ tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews, daily }),
-    [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews, daily],
+    () => toSearchItems({ tasks, projects, products, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews, daily }),
+    [tasks, projects, products, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews, daily],
   );
 }
 

@@ -53,7 +53,7 @@ export function parseSheet(input: string): string[][] {
 }
 
 /** 可以帶貨幣符號；電話、編號這類開頭是 0 或位數太長的不當成數字，避免改掉內容 */
-function toNumber(text: string): number | null {
+export function toNumber(text: string): number | null {
   const clean = text.replace(/^(NT\$|US\$|[$¥€£])\s*/i, '');
   if (/^[-+]?0\d/.test(clean) || clean.replace(/\D/g, '').length > 15 || !/^[-+]?[\d,]*\.?\d+$/.test(clean)) return null;
   return parseNumber(clean);

@@ -70,6 +70,7 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 11. 最近刪除（`src/core/services/trash.ts`）
 - [x] 12. 每週自動備份到 Google 雲端硬碟（`gas/Code.gs`，選用）
 - [x] 13. 快速跳轉，⌘K／Ctrl+K（`src/app/Jump.tsx`）
+- [x] 14. 副業的產品與收入（`src/features/products`）
 
 ## Phase 4 進度
 

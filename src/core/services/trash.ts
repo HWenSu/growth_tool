@@ -5,6 +5,7 @@ import { COLLECTIONS, useTables, useTags } from '@/core/store';
 import type * as t from '@/core/types';
 import { toDateKey } from '@/core/utils/date';
 import { formatDuration } from './focus';
+import { formatMoney, moneyKindLabel } from './money';
 import { SEARCH_TYPES, toSearchItems, useSearchItems, type SearchData, type SearchItem } from './search';
 import { findTagByName } from './tags';
 
@@ -27,12 +28,12 @@ export interface TrashItem {
 }
 
 const COLLECTION_OF: Record<SearchItem['type'], keyof SearchData> = {
-  task: 'tasks', project: 'projects', goal: 'goals', habit: 'habits', idea: 'ideas', article: 'articles', book: 'books',
+  task: 'tasks', project: 'projects', product: 'products', goal: 'goals', habit: 'habits', idea: 'ideas', article: 'articles', book: 'books',
   course: 'courses', qa: 'qa', quote: 'quotes', card: 'cards', table: 'tables', review: 'reviews', daily: 'daily',
 };
 
 const NO_DATA: SearchData = {
-  tasks: [], projects: [], goals: [], habits: [], ideas: [], articles: [], books: [], courses: [],
+  tasks: [], projects: [], products: [], goals: [], habits: [], ideas: [], articles: [], books: [], courses: [],
   qa: [], quotes: [], cards: [], tables: [], rows: [], reviews: [], daily: [],
 };
 
@@ -56,7 +57,7 @@ export function buildTrash(
 
   const main: SearchData = {
     ...NO_DATA,
-    tasks: of('tasks'), projects: of('projects'), goals: of('goals'), habits: of('habits'), ideas: of('ideas'), articles: of('articles'),
+    tasks: of('tasks'), projects: of('projects'), products: of('products'), goals: of('goals'), habits: of('habits'), ideas: of('ideas'), articles: of('articles'),
     books: of('books'), courses: of('courses'), qa: of('qa'), quotes: of('quotes'), cards: of('cards'), tables: of('tables'),
   };
   const found = toSearchItems(main);
@@ -82,6 +83,12 @@ export function buildTrash(
     push('focusSessions', x, {
       kind: '專注紀錄', title: `${toDateKey(new Date(x.startedAt)).replaceAll('-', '/')} 專注 ${formatDuration(x.focusedSeconds)}`,
       info: byId.get(x.taskId ?? x.projectId ?? '')?.title ?? '', to: '/focus',
+    });
+  }
+  for (const x of of<t.Money>('money')) {
+    push('money', x, {
+      kind: '收支紀錄', title: `${x.date.replaceAll('-', '/')} ${moneyKindLabel(x.kind)} ${formatMoney(x.amount)}`,
+      info: byId.get(x.productId ?? '')?.title ?? '', body: x.note, to: `/products?view=money&period=${x.date.slice(0, 7)}&open=${x.id}`,
     });
   }
   const limit = subDays(now, IMAGE_KEEP_DAYS).toISOString();

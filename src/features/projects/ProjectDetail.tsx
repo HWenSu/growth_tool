@@ -1,9 +1,9 @@
 import { lazy, Suspense, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useConvertedFrom } from '@/core/services/links';
 import { PROJECT_STATUSES } from '@/core/services/projects';
 import { saveAsTemplate } from '@/core/services/templates';
-import { useProjects, useTasks } from '@/core/store';
+import { useProducts, useProjects, useTasks } from '@/core/store';
 import type { Project } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 import { Button, inputClass } from '@/ui/Button';
@@ -24,6 +24,7 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
   const [error, setError] = useState('');
   const [showCase, setShowCase] = useState(false);
   const tasks = useTasks((s) => s.items).filter((t) => t.projectId === project.id);
+  const product = useProducts((s) => s.items).find((p) => p.projectIds.includes(project.id));
   const source = useConvertedFrom('project', project.id);
   const { update, remove, restore } = useProjects.getState();
   const report = (e: Error) => setError(e.message);
@@ -78,6 +79,12 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
         <RichText label="備註" value={project.noteHtml} onSave={(noteHtml) => update(project.id, { noteHtml })} />
       </Suspense>
       <TagField value={project.tagIds} onChange={(tagIds) => update(project.id, { tagIds }).catch(report)} />
+      {product && (
+        <section>
+          <h3 className="text-sm">所屬產品</h3>
+          <Link to={`/products?open=${product.id}`} state={{ canGoBack: true }} className="flex min-h-11 items-center break-words text-accent">{product.title}</Link>
+        </section>
+      )}
       <LinkedItems title="來自" items={source} />
       <section>
         <h3 className="text-sm">作品集</h3>

@@ -92,7 +92,7 @@ function JumpDialog() {
 
   const pages = useMemo(
     (): Option[] => [
-      ...ALL_ITEMS.map((x) => ({ id: x.path, icon: x.icon, title: x.label, alias: x.path === '/' ? 'today home 首頁' : x.path.slice(1), run: () => go(x.path) })),
+      ...ALL_ITEMS.map((x) => ({ id: x.path, icon: x.icon, title: x.label, alias: x.path === '/' ? 'today home 首頁' : `${x.path.slice(1)} ${x.path === '/products' ? 'money 副業 收支 記帳' : ''}`, run: () => go(x.path) })),
       { id: '/projects/templates', icon: LayoutTemplate, title: '專案範本', alias: 'templates', run: () => go('/projects/templates') },
     ],
     // go 只用到 navigate

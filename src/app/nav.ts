@@ -1,7 +1,7 @@
 import {
   BookOpen, CalendarDays, CalendarRange, CircleCheckBig, FolderKanban, GraduationCap, House,
   Inbox, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, Quote, Repeat, Search,
-  Settings, Table2, Tag, Timer, Trash2, type LucideIcon,
+  Settings, Store, Table2, Tag, Timer, Trash2, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -38,6 +38,10 @@ export const NAV: NavGroup[] = [
       { path: '/focus', label: '專注', icon: Timer, ready: 'Phase 1・步驟 9', about: '選一個待辦或專案開始計時，結束後自動累計時數。' },
       { path: '/habits', label: '習慣', icon: Repeat, ready: 'Phase 1・步驟 10', about: '每日或每週打卡，並查看連續紀錄。' },
     ],
+  },
+  {
+    title: '副業',
+    items: [{ path: '/products', label: '產品與收入', icon: Store, ready: '', about: '' }],
   },
   {
     title: '學習圖書館',

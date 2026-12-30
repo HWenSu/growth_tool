@@ -276,6 +276,33 @@ export const projectTemplateSchema = taggable.extend({
 /** 每日一行，一天一則 */
 export const dailyNoteSchema = baseEntity.extend({ date: dateKey, text: z.string().default('') });
 
+// ── 副業 ──────────────────────────────
+
+/** 數位產品 */
+export const productSchema = taggable.extend({
+  title: z.string().min(1),
+  /** 構想、驗證中、製作中、販售中、已停售 */
+  status: z.enum(['idea', 'validating', 'making', 'selling', 'retired']).default('idea'),
+  /** 給誰、解決什麼 */
+  pitch: z.string().default(''),
+  price: z.number().nonnegative().nullable().default(null),
+  launchedOn: dateKey.nullable().default(null),
+  /** 販售頁面 */
+  links: z.array(z.object({ title: z.string(), url: z.string() })).default([]),
+  /** 製作它的專案，投入時數由這些專案的專注紀錄計算 */
+  projectIds: z.array(id).default([]),
+  noteHtml: z.string().default(''),
+});
+
+/** 一筆收入或支出，金額是實際入帳或付出的台幣 */
+export const moneySchema = baseEntity.extend({
+  kind: z.enum(['income', 'expense']),
+  date: dateKey,
+  amount: z.number().positive(),
+  productId: id.nullable().default(null),
+  note: z.string().default(''),
+});
+
 /** 專案的作品集案例，每個專案一篇；null 代表使用自動整理的內容 */
 export const caseStudySchema = baseEntity.extend({
   projectId: id,
@@ -309,4 +336,6 @@ export type TableRow = z.infer<typeof tableRowSchema>;
 export type ReviewNote = z.infer<typeof reviewSchema>;
 export type ProjectTemplate = z.infer<typeof projectTemplateSchema>;
 export type DailyNote = z.infer<typeof dailyNoteSchema>;
+export type Product = z.infer<typeof productSchema>;
+export type Money = z.infer<typeof moneySchema>;
 export type CaseStudy = z.infer<typeof caseStudySchema>;

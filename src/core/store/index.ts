@@ -60,6 +60,8 @@ export const useReviews = collection('reviews', '回顧筆記', 'review', t.revi
 export const useTemplates = collection('projectTemplates', '專案範本', 'tmpl', t.projectTemplateSchema);
 export const useDailyNotes = collection('dailyNotes', '每日一行', 'day', t.dailyNoteSchema);
 export const useCaseStudies = collection('caseStudies', '作品集案例', 'case', t.caseStudySchema);
+export const useProducts = collection('products', '產品', 'prod', t.productSchema);
+export const useMoney = collection('money', '收支紀錄', 'money', t.moneySchema);
 
 /** 啟動時載入全部資料。讀取失敗不會丟出錯誤，請用 useLoadErrors 取得 */
 export async function loadAll(): Promise<void> {
