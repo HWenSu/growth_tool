@@ -60,6 +60,8 @@ npm run build    # 型別檢查並產生正式版本
 - [x] 1. 每週規劃引導（`src/features/plan/WeeklySetup.tsx`）
 - [x] 2. 月曆（`src/features/calendar`）
 - [x] 3. 每日一行（`src/ui/DayLine.tsx`）
+- [x] 4. 專案範本（`src/core/services/templates.ts`）
+- [x] 5. 待辦批次操作（`src/core/services/taskBatch.ts`）
 
 ## Phase 4 進度
 

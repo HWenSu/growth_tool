@@ -28,6 +28,7 @@ export interface CollectionState<T extends BaseEntity, Input> {
   removeMany: (ids: string[]) => Promise<void>;
   /** 復原剛刪除的資料 */
   restore: (id: string) => Promise<void>;
+  restoreMany: (ids: string[]) => Promise<void>;
 }
 
 /**
@@ -72,6 +73,15 @@ export function createCollection<T extends BaseEntity, Input>(
       );
     };
 
+    const restoreMany = async (ids: string[]) => {
+      const targets = new Set(ids);
+      const found = (await repository.list({ includeDeleted: true })).filter((x) => targets.has(x.id));
+      if (found.length < targets.size) throw new Error('找不到要復原的資料。');
+      const now = new Date().toISOString();
+      await repository.upsertMany(found.map((item) => ({ ...item, deletedAt: null, updatedAt: now })));
+      await load();
+    };
+
     return {
       items: [],
       status: 'idle',
@@ -106,14 +116,8 @@ export function createCollection<T extends BaseEntity, Input>(
       },
       remove: (id) =>
         save(get().items.filter((item) => item.id !== id), () => repository.remove(id)),
-      restore: async (id) => {
-        const item = (await repository.list({ includeDeleted: true })).find((x) => x.id === id);
-        if (!item) throw new Error(`找不到要復原的資料：${id}`);
-        await repository.upsertMany([
-          { ...item, deletedAt: null, updatedAt: new Date().toISOString() },
-        ]);
-        await load();
-      },
+      restore: (id) => restoreMany([id]),
+      restoreMany,
     };
   });
 

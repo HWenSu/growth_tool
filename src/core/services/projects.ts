@@ -27,7 +27,7 @@ export const moveProject = (id: string, status: Project['status'], visibleIds: s
 export const projectStatusLabel = (status: Project['status']) =>
   PROJECT_STATUSES.find((s) => s.value === status)!.label;
 
-export const addProject = (input: { title: string; tagIds?: string[] }) =>
+export const addProject = (input: { title: string } & Partial<Pick<Project, 'tagIds' | 'status' | 'milestones'>>) =>
   useProjects.getState().add({ ...input, sortOrder: nextSortOrder(useProjects.getState().items) });
 
 /** 完成率永遠由待辦即時計算，不另外儲存，所以不會不同步 */

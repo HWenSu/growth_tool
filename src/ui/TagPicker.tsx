@@ -16,10 +16,11 @@ interface Props {
   onChange: (tagIds: string[]) => void;
   /** 建立新標籤並回傳它 */
   onCreate: (name: string) => Promise<Tag>;
+  label?: string;
 }
 
 /** 標籤選擇器：輸入文字搜尋，找不到就直接建立 */
-export function TagPicker({ tags, value, onChange, onCreate }: Props) {
+export function TagPicker({ tags, value, onChange, onCreate, label = '標籤' }: Props) {
   const id = useId();
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -53,7 +54,7 @@ export function TagPicker({ tags, value, onChange, onCreate }: Props) {
   return (
     <div>
       <label htmlFor={id} className="text-sm">
-        標籤
+        {label}
       </label>
       {selected.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
@@ -92,7 +93,7 @@ export function TagPicker({ tags, value, onChange, onCreate }: Props) {
 }
 
 /** 已接上標籤資料的版本，各模組的詳情抽屜直接使用這個 */
-export function TagField({ value, onChange }: Pick<Props, 'value' | 'onChange'>) {
+export function TagField({ value, onChange, label }: Pick<Props, 'value' | 'onChange' | 'label'>) {
   const tags = useTags((s) => s.items);
-  return <TagPicker tags={tags} value={value} onChange={onChange} onCreate={ensureTag} />;
+  return <TagPicker label={label} tags={tags} value={value} onChange={onChange} onCreate={ensureTag} />;
 }

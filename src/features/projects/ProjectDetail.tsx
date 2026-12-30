@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useConvertedFrom } from '@/core/services/links';
 import { PROJECT_STATUSES } from '@/core/services/projects';
+import { saveAsTemplate } from '@/core/services/templates';
 import { useProjects, useTasks } from '@/core/store';
 import type { Project } from '@/core/types';
 import { AutoSaveText } from '@/ui/AutoSaveText';
@@ -25,6 +27,20 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
   const source = useConvertedFrom('project', project.id);
   const { update, remove, restore } = useProjects.getState();
   const report = (e: Error) => setError(e.message);
+
+  const navigate = useNavigate();
+  const saveTemplate = async () => {
+    try {
+      const template = await saveAsTemplate(project);
+      onDone();
+      showToast(`已存成範本「${template.title}」`, {
+        label: '查看',
+        run: async () => void (await navigate(`/projects/templates?open=${template.id}`)),
+      });
+    } catch (e) {
+      report(e as Error);
+    }
+  };
 
   const removeProject = async () => {
     try {
@@ -69,6 +85,11 @@ export function ProjectDetail({ project, onDone }: { project: Project; onDone: (
         <h3 className="text-sm">作品集</h3>
         <p className="mt-1 text-sm text-muted">用這個專案的紀錄，整理出背景、過程與成果的案例草稿。</p>
         <Button className="mt-2" onClick={() => setShowCase(true)}>整理成案例</Button>
+      </section>
+      <section>
+        <h3 className="text-sm">範本</h3>
+        <p className="mt-1 text-sm text-muted">把里程碑、待辦和時程存起來，下次開類似的專案直接帶入。</p>
+        <Button className="mt-2" onClick={saveTemplate}>存成範本</Button>
       </section>
       <RelatedItems item={project} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

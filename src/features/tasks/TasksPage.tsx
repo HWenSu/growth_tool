@@ -12,6 +12,8 @@ import { useToday } from '@/ui/useToday';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
 import { TaskList } from '@/ui/task/TaskList';
 import { TaskQuickAdd } from '@/ui/task/TaskQuickAdd';
+import { BatchBar } from './BatchBar';
+import { SelectList } from './SelectList';
 
 type View = 'open' | 'today' | 'done';
 
@@ -27,6 +29,8 @@ export function TasksPage() {
   const tags = useTags((s) => s.items);
   const [view, setView] = useState<View>('open');
   const [sort, setSort] = useState<TaskSort>('manual');
+  /** null 代表不在選取模式 */
+  const [selected, setSelected] = useState<Set<string> | null>(null);
   const { openId, open, close } = useOpenItem();
 
   const today = useToday();
@@ -44,6 +48,14 @@ export function TasksPage() {
       ? [...filtered].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
       : sortTasks(filtered, sort);
   const { visible, more } = useShowMore(shown, `${view} ${sort} ${filterKey}`, '件');
+
+  // 只處理目前條件下看得到的，篩選後不會動到清單外的待辦
+  const chosen = selected ? shown.filter((t) => selected.has(t.id)) : [];
+  const toggle = (id: string) => {
+    const next = new Set(selected);
+    if (!next.delete(id)) next.add(id);
+    setSelected(next);
+  };
 
   return (
     <div className="max-w-2xl">
@@ -73,7 +85,10 @@ export function TasksPage() {
                 { value: 'done' as const, label: '已完成', count: views.done.length },
               ]}
               value={view}
-              onChange={setView}
+              onChange={(next) => {
+                setView(next);
+                setSelected(selected && new Set());
+              }}
             />
             {view !== 'done' && (
               <label className="flex items-center gap-2 text-sm text-muted">
@@ -96,8 +111,27 @@ export function TasksPage() {
           <div className="mt-4">
             {shown.length > 0 ? (
               <>
-                <TaskList tasks={visible} sortable={view !== 'done' && sort === 'manual'} onOpen={open} />
+                <div className="mb-1 flex justify-end gap-5 text-sm text-accent">
+                  {selected && (
+                    <button
+                      type="button"
+                      onClick={() => setSelected(new Set(chosen.length === shown.length ? [] : shown.map((t) => t.id)))}
+                      className="min-h-11"
+                    >
+                      {chosen.length === shown.length ? '全部不選' : `全選 ${shown.length} 件`}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setSelected(selected ? null : new Set())} className="min-h-11">
+                    {selected ? '取消選取' : '選取多件'}
+                  </button>
+                </div>
+                {selected ? (
+                  <SelectList tasks={visible} selected={selected} onToggle={toggle} />
+                ) : (
+                  <TaskList tasks={visible} sortable={view !== 'done' && sort === 'manual'} onOpen={open} />
+                )}
                 {more}
+                {selected && <BatchBar tasks={chosen} today={today} onDone={() => setSelected(null)} />}
               </>
             ) : (
               <p className="mt-6 text-muted">{views[view].length === 0 ? EMPTY[view] : '沒有符合的待辦。'}</p>

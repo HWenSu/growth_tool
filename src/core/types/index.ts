@@ -245,6 +245,23 @@ export const reviewSchema = taggable
   })
   .refine((r) => ({ week: /^\d{4}-W\d{2}$/, month: /^\d{4}-\d{2}$/, year: /^\d{4}$/ })[r.period].test(r.periodKey));
 
+/** 專案範本。day 是從開始日算起的第幾天，開始日是第 1 天 */
+export const projectTemplateSchema = taggable.extend({
+  title: z.string().min(1),
+  items: z
+    .array(
+      z.object({
+        id,
+        kind: z.enum(['task', 'milestone']),
+        title: z.string(),
+        day: z.number().int().positive().nullable().default(null),
+        priority: z.enum(['high', 'medium', 'low', 'none']).default('none'),
+        tagIds: z.array(id).default([]),
+      }),
+    )
+    .default([]),
+});
+
 /** 每日一行，一天一則 */
 export const dailyNoteSchema = baseEntity.extend({ date: dateKey, text: z.string().default('') });
 
@@ -279,5 +296,6 @@ export type Card = z.infer<typeof cardSchema>;
 export type Table = z.infer<typeof tableSchema>;
 export type TableRow = z.infer<typeof tableRowSchema>;
 export type ReviewNote = z.infer<typeof reviewSchema>;
+export type ProjectTemplate = z.infer<typeof projectTemplateSchema>;
 export type DailyNote = z.infer<typeof dailyNoteSchema>;
 export type CaseStudy = z.infer<typeof caseStudySchema>;

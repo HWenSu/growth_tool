@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { addProject, PROJECT_STATUSES, projectProgress, projectStatusLabel } from '@/core/services/projects';
 import { useProjects, useTags, useTasks } from '@/core/store';
 import type { Project } from '@/core/types';
@@ -54,6 +55,7 @@ export function ProjectsPage() {
             setStatus('all'); // 確保看得到剛新增的專案
           }}
         />
+        <Link to="/projects/templates" className="mt-1 inline-flex min-h-11 items-center text-sm text-accent">從範本建立</Link>
       </div>
 
       {projects.length === 0 ? (

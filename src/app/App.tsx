@@ -13,6 +13,7 @@ import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { WeeklySetup } from '@/features/plan/WeeklySetup';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
+import { TemplatesPage } from '@/features/projects/TemplatesPage';
 import { SearchPage } from '@/features/search/SearchPage';
 import { TablesPage } from '@/features/tables/TablesPage';
 import { TagsPage } from '@/features/tags/TagsPage';
@@ -56,6 +57,7 @@ export function App() {
             <Route key={item.path} path={item.path} element={READY[item.path] ?? <ComingPage item={item} />} />
           ))}
           <Route path="/plan/setup" element={<WeeklySetup />} />
+          <Route path="/projects/templates" element={<TemplatesPage />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="/style-guide" element={<StyleGuide />} />
           <Route path="*" element={<NotFoundPage />} />
