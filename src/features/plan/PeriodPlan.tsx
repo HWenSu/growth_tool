@@ -3,11 +3,11 @@ import { addGoal, goalsOf } from '@/core/services/plan';
 import { describePeriod, shiftPeriod, type Period } from '@/core/services/review';
 import { useGoals, useTasks } from '@/core/store';
 import { Drawer } from '@/ui/Drawer';
+import { PeriodNav } from '@/ui/PeriodNav';
 import { QuickAddForm } from '@/ui/QuickAddForm';
 import { useOpenItem } from '@/ui/useOpenItem';
 import { GoalDetail } from './GoalDetail';
 import { GoalRow } from './GoalRow';
-import { PeriodNav } from './PeriodNav';
 import { Review } from './Review';
 import { ReviewNote } from './ReviewNote';
 

@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleCheckBig, FolderKanban, BookOpen, GraduationCap, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, NotebookPen, Quote, Repeat, Table2, Target, type LucideIcon } from 'lucide-react';
+import { CircleCheckBig, FolderKanban, BookOpen, GraduationCap, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, NotebookPen, PenLine, Quote, Repeat, Table2, Target, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { create } from 'zustand';
 import { SEARCH_TYPES, useSearch, useSearchItems, type SearchItem, type SearchType } from '@/core/services/search';
@@ -11,7 +11,7 @@ import { Segmented } from '@/ui/Segmented';
 import { TagLabels } from '@/ui/TagLabels';
 
 const ICONS: Record<SearchType, LucideIcon> = {
-  task: CircleCheckBig, project: FolderKanban, goal: Target, habit: Repeat, idea: Lightbulb, article: Newspaper, book: BookOpen, course: GraduationCap, qa: MessageCircleQuestionMark, quote: Quote, card: Languages, table: Table2, review: NotebookPen,
+  task: CircleCheckBig, project: FolderKanban, goal: Target, habit: Repeat, idea: Lightbulb, article: Newspaper, book: BookOpen, course: GraduationCap, qa: MessageCircleQuestionMark, quote: Quote, card: Languages, table: Table2, review: NotebookPen, daily: PenLine,
 };
 const PAGE = 30;
 const RECENT = 8;

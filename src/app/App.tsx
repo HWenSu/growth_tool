@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { HashRouter, Route, Routes } from 'react-router';
 import { ArticlesPage } from '@/features/articles/ArticlesPage';
 import { BooksPage } from '@/features/books/BooksPage';
+import { CalendarPage } from '@/features/calendar/CalendarPage';
 import { CoursesPage } from '@/features/courses/CoursesPage';
 import { QaPage } from '@/features/qa/QaPage';
 import { QuotesPage } from '@/features/quotes/QuotesPage';
@@ -10,6 +11,7 @@ import { FocusPage } from '@/features/focus/FocusPage';
 import { HabitsPage } from '@/features/habits/HabitsPage';
 import { IdeasPage, InboxPage } from '@/features/ideas/IdeaPages';
 import { PlanPage } from '@/features/plan/PlanPage';
+import { WeeklySetup } from '@/features/plan/WeeklySetup';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { SearchPage } from '@/features/search/SearchPage';
 import { TablesPage } from '@/features/tables/TablesPage';
@@ -28,6 +30,7 @@ const READY: Record<string, ReactElement> = {
   '/inbox': <InboxPage />,
   '/ideas': <IdeasPage />,
   '/plan': <PlanPage />,
+  '/calendar': <CalendarPage />,
   '/projects': <ProjectsPage />,
   '/tasks': <TasksPage />,
   '/focus': <FocusPage />,
@@ -52,6 +55,7 @@ export function App() {
           {ALL_ITEMS.map((item) => (
             <Route key={item.path} path={item.path} element={READY[item.path] ?? <ComingPage item={item} />} />
           ))}
+          <Route path="/plan/setup" element={<WeeklySetup />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="/style-guide" element={<StyleGuide />} />
           <Route path="*" element={<NotFoundPage />} />

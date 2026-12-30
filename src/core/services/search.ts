@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { useArticles, useBooks, useCards, useCourses, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useReviews, useTableRows, useTables, useTags, useTasks } from '@/core/store';
+import { useArticles, useBooks, useCards, useCourses, useDailyNotes, useGoals, useHabits, useIdeas, useProjects, useQa, useQuotes, useReviews, useTableRows, useTables, useTags, useTasks } from '@/core/store';
 import { matchesNormalized, matchesTags, normalize } from '@/core/utils/search';
 import { htmlToText, siteName, urlName } from '@/core/utils/text';
 import { articleStatusLabel } from './articles';
 import { bookStatusLabel } from './books';
 import { cardKindLabel } from './cards';
 import { courseStatusLabel } from './courses';
+import { dayPath } from './dailyNotes';
 import { isAnswered } from './qa';
 import { describeFrequency } from './habits';
 import { firstLine } from './links';
@@ -14,7 +15,7 @@ import { projectStatusLabel } from './projects';
 import { describeReview, isWritten, reviewPath } from './reviewNotes';
 import { rowText, rowTitle } from './tables';
 
-export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card' | 'table' | 'review';
+export type SearchType = 'task' | 'project' | 'goal' | 'habit' | 'idea' | 'article' | 'book' | 'course' | 'qa' | 'quote' | 'card' | 'table' | 'review' | 'daily';
 
 export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'task', label: '待辦' },
@@ -30,6 +31,7 @@ export const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'card', label: '語言卡片' },
   { value: 'table', label: '表格' },
   { value: 'review', label: '回顧' },
+  { value: 'daily', label: '每日一行' },
 ];
 
 export interface SearchItem {
@@ -64,6 +66,7 @@ export function useSearchItems(): SearchItem[] {
   const tables = useTables((s) => s.items);
   const rows = useTableRows((s) => s.items);
   const reviews = useReviews((s) => s.items);
+  const daily = useDailyNotes((s) => s.items);
 
   return useMemo(() => {
     const base = ({ id, tagIds, updatedAt }: { id: string; tagIds: string[]; updatedAt: string }) => ({ id, tagIds, updatedAt });
@@ -139,9 +142,12 @@ export function useSearchItems(): SearchItem[] {
         ...base(r), type: 'review', title: `${describeReview(r)}回顧`, to: reviewPath(r),
         body: [r.good, r.learned, r.next].filter(Boolean).join('\n'), info: '',
       })),
+      ...daily.filter((d) => d.text.trim()).map((d): SearchItem => ({
+        ...base({ ...d, tagIds: [] }), type: 'daily', title: d.text, to: dayPath(d.date), body: '', info: d.date.replaceAll('-', '/'),
+      })),
     ];
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews]);
+  }, [tasks, projects, goals, habits, ideas, articles, books, courses, qa, quotes, cards, tables, rows, reviews, daily]);
 }
 
 /** 標籤名稱也算符合；標題符合的排在前面，其餘依最近更新 */

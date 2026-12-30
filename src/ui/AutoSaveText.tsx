@@ -8,13 +8,15 @@ interface Props {
   multiline?: boolean;
   /** 可以留空 */
   optional?: boolean;
+  /** 多行欄位先只占一行，寫長了才長高 */
+  compact?: boolean;
 }
 
 /**
  * 邊打邊存的文字欄位，不需要「儲存」按鈕。
  * 必填欄位清空時不會存檔，保留上一個有內容的版本並提示。
  */
-export function AutoSaveText({ label, value, onSave, multiline, optional }: Props) {
+export function AutoSaveText({ label, value, onSave, multiline, optional, compact }: Props) {
   const [text, setText] = useState(value);
   const [error, setError] = useState('');
 
@@ -35,7 +37,7 @@ export function AutoSaveText({ label, value, onSave, multiline, optional }: Prop
       <label className="block text-sm">
         {label}
         {multiline ? (
-          <textarea {...props} rows={5} className={`mt-2 field-sizing-content min-h-32 py-2 ${inputClass}`} />
+          <textarea {...props} rows={compact ? 2 : 5} className={`mt-2 field-sizing-content ${compact ? 'min-h-11' : 'min-h-32'} py-2 ${inputClass}`} />
         ) : (
           <input {...props} className={`mt-2 ${inputClass}`} />
         )}

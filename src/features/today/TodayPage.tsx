@@ -6,15 +6,16 @@ import { dueCards } from '@/core/services/cards';
 import { formatDuration, sessionsOn, totalSeconds } from '@/core/services/focus';
 import { useHabitDates } from '@/core/services/habits';
 import { upcomingMilestones } from '@/core/services/milestones';
-import { goalPercent } from '@/core/services/plan';
+import { goalPercent, weekToPlan } from '@/core/services/plan';
 import { quoteOfDay } from '@/core/services/quotes';
 import { reviewPath, reviewToWrite } from '@/core/services/reviewNotes';
 import { todayHabits, todayTasks } from '@/core/services/today';
 import { useCards, useFocusSessions, useGoals, useHabits, useIdeas, useProjects, useQuotes, useReviews, useTasks } from '@/core/store';
 import { isActive, useTimer } from '@/core/timer/timer';
 import type { Task } from '@/core/types';
-import { isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
+import { describeWeek, isoWeekday, WEEKDAY_NAMES, weekOf } from '@/core/utils/date';
 import { HabitDrawer } from '@/ui/habit/HabitDrawer';
+import { DayLine } from '@/ui/DayLine';
 import { MilestoneList } from '@/ui/MilestoneList';
 import { SyncButton } from '@/ui/SyncButton';
 import { TaskDrawer } from '@/ui/task/TaskDrawer';
@@ -39,6 +40,8 @@ export function TodayPage() {
   // 還沒有任何完成紀錄時，沒有東西可以回顧
   const reviews = useReviews((s) => s.items);
   const review = tasks.some((t) => t.status === 'done') ? reviewToWrite(reviews, today) : null;
+  const goals = useGoals((s) => s.items);
+  const planWeek = tasks.length > 0 ? weekToPlan(goals, today) : null;
   const { openId, open, close } = useOpenItem();
 
   const { focus, week: later, done } = todayTasks(tasks, today);
@@ -79,6 +82,9 @@ export function TodayPage() {
           )}
           <TaskGroup title="本週還有" tasks={later} to="/plan" onOpen={open} />
           <TaskGroup title="今天已完成" tasks={done} to="/tasks" onOpen={open} />
+          <div className="mt-8">
+            <DayLine key={today} date={today} label="每日一行：今天有什麼值得記下來？" />
+          </div>
         </Section>
 
         <div className="space-y-10">
@@ -99,6 +105,7 @@ export function TodayPage() {
           )}
           <WeekGoals week={week} tasks={tasks} />
           <div className="space-y-3 empty:hidden">
+            {planWeek && <Reminder to={`/plan/setup?week=${planWeek}`}>規劃{describeWeek(planWeek)}</Reminder>}
             {cardsDue > 0 && <Reminder to="/cards?review=1">有 {cardsDue} 張語言卡片要複習</Reminder>}
             {review && (
               <Reminder to={reviewPath(review)}>

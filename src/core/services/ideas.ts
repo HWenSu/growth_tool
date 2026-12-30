@@ -24,9 +24,9 @@ const escapeHtml = (text: string) =>
 
 /**
  * 把靈感轉成待辦、專案、文章、問答或金句：第一行當標題，其餘放進備註。
- * 靈感原文會保留，並記錄它變成了什麼。回傳復原用的函式。
+ * 靈感原文會保留，並記錄它變成了什麼。轉成待辦時可以直接排進某一週。回傳復原用的函式。
  */
-export async function convertIdea(id: string, to: 'task' | 'project' | 'article' | 'qa' | 'quote'): Promise<() => Promise<void>> {
+export async function convertIdea(id: string, to: 'task' | 'project' | 'article' | 'qa' | 'quote', plannedWeek: string | null = null): Promise<() => Promise<void>> {
   const idea = useIdeas.getState().items.find((x) => x.id === id);
   if (!idea) throw new Error('找不到這則靈感。');
 
@@ -55,7 +55,7 @@ export async function convertIdea(id: string, to: 'task' | 'project' | 'article'
     target = await addQuote({ ...splitSource(idea.content), tagIds });
   } else {
     const noteHtml = toNote(idea.content.trim().split('\n').slice(1));
-    target = await addTask({ title, tagIds, noteHtml });
+    target = await addTask({ title, tagIds, noteHtml, plannedWeek });
   }
   const link = await useLinks.getState().add({
     fromType: 'idea', fromId: id, toType: to, toId: target.id, relation: 'converted_to',

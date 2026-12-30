@@ -56,6 +56,7 @@ export const useCards = collection('cards', '語言卡片', 'card', t.cardSchema
 export const useTables = collection('tables', '表格', 'table', t.tableSchema);
 export const useTableRows = collection('tableRows', '表格內容', 'row', t.tableRowSchema);
 export const useReviews = collection('reviews', '回顧筆記', 'review', t.reviewSchema);
+export const useDailyNotes = collection('dailyNotes', '每日一行', 'day', t.dailyNoteSchema);
 export const useCaseStudies = collection('caseStudies', '作品集案例', 'case', t.caseStudySchema);
 
 /** 啟動時載入全部資料。讀取失敗不會丟出錯誤，請用 useLoadErrors 取得 */

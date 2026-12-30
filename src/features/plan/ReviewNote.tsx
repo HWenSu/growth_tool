@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { dayPath, notesIn } from '@/core/services/dailyNotes';
 import {
   doneIn, findReview, isWritten, previousKey, QUESTIONS, saveReview, shortDate, type ReviewPeriod,
 } from '@/core/services/reviewNotes';
-import { useBooks, useCourses, useGoals, useProjects, useReviews, useTasks } from '@/core/store';
+import { useBooks, useCourses, useDailyNotes, useGoals, useProjects, useReviews, useTasks } from '@/core/store';
 import { AutoSaveText } from '@/ui/AutoSaveText';
 
 const NAMES = { week: { now: '這一週', before: '上一週' }, month: { now: '這個月', before: '上個月' }, year: { now: '這一年', before: '前一年' } };
 const LIMIT = 30;
+const LINES = 10;
 
 /** 三個問題的回顧，旁邊列出這段期間完成的事。使用時請加 key，換期間時才會重新載入內容 */
 export function ReviewNote({ period, periodKey }: { period: ReviewPeriod; periodKey: string }) {
@@ -17,6 +19,8 @@ export function ReviewNote({ period, periodKey }: { period: ReviewPeriod; period
     books: useBooks((s) => s.items), courses: useCourses((s) => s.items),
   };
   const [showAll, setShowAll] = useState(false);
+  const [allLines, setAllLines] = useState(false);
+  const lines = notesIn(useDailyNotes((s) => s.items), period, periodKey);
   const [params] = useSearchParams();
   const section = useRef<HTMLElement>(null);
   const focused = params.has('review'); // 從今日頁的提醒或搜尋過來，直接捲到這裡
@@ -45,6 +49,26 @@ export function ReviewNote({ period, periodKey }: { period: ReviewPeriod; period
           <p className="text-sm text-muted">{name.before}想調整的事</p>
           <p className="mt-1 break-words whitespace-pre-line">{before.next}</p>
         </div>
+      )}
+      {lines.length > 0 && (
+        <details open={startOpen} className="mt-4 rounded-xl border border-line bg-surface">
+          <summary className="min-h-11 cursor-pointer px-4 py-3">{name.now}寫了 {lines.length} 則每日一行</summary>
+          <ul className="px-4 pb-2">
+            {(allLines ? lines : lines.slice(0, LINES)).map((n) => (
+              <li key={n.id}>
+                <Link to={dayPath(n.date)} state={{ canGoBack: true }} className="flex min-h-11 items-start gap-3 py-2 hover:underline">
+                  <span className="w-12 shrink-0 text-sm leading-6 text-muted tabular-nums">{shortDate(n.date)}</span>
+                  <span className="min-w-0 flex-1 break-words whitespace-pre-line">{n.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {lines.length > LINES && !allLines && (
+            <button type="button" onClick={() => setAllLines(true)} className="min-h-11 px-4 text-sm text-accent">
+              顯示全部 {lines.length} 則
+            </button>
+          )}
+        </details>
       )}
       {done.length > 0 && (
         <details open={startOpen} className="mt-4 rounded-xl border border-line bg-surface">

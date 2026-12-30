@@ -1,5 +1,5 @@
 import {
-  BookOpen, CalendarRange, CircleCheckBig, FolderKanban, GraduationCap, House,
+  BookOpen, CalendarDays, CalendarRange, CircleCheckBig, FolderKanban, GraduationCap, House,
   Inbox, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, Quote, Repeat, Search,
   Settings, Table2, Tag, Timer, type LucideIcon,
 } from 'lucide-react';
@@ -32,6 +32,7 @@ export const NAV: NavGroup[] = [
     title: '規劃與執行',
     items: [
       { path: '/plan', label: '計畫', icon: CalendarRange, ready: 'Phase 1・步驟 8', about: '設定週目標，並把待辦排進這一週。' },
+      { path: '/calendar', label: '月曆', icon: CalendarDays, ready: '', about: '' },
       { path: '/projects', label: '專案', icon: FolderKanban, ready: 'Phase 1・步驟 6', about: '管理專案狀態，完成率由底下的待辦自動計算。' },
       { path: '/tasks', label: '待辦', icon: CircleCheckBig, ready: 'Phase 1・步驟 7', about: '拖曳排序、設定優先級與截止日，並附上備註、連結和圖片。' },
       { path: '/focus', label: '專注', icon: Timer, ready: 'Phase 1・步驟 9', about: '選一個待辦或專案開始計時，結束後自動累計時數。' },

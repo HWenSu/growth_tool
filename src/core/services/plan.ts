@@ -1,6 +1,6 @@
 import { useGoals, useTasks } from '@/core/store';
 import type { Goal, Task } from '@/core/types';
-import { describeWeek, shiftWeek, weekDates } from '@/core/utils/date';
+import { describeWeek, isoWeekday, shiftWeek, weekDates, weekOf } from '@/core/utils/date';
 import { nextSortOrder } from '@/core/utils/order';
 import { describePeriod } from './review';
 
@@ -53,6 +53,29 @@ export function goalPercent(goal: Goal, tasks: Task[], goals: Goal[] = []): numb
   ];
   if (linked.length === 0) return null;
   return Math.round((linked.filter((x) => x.status === 'done').length / linked.length) * 100);
+}
+
+export const isWeekKey = (key: string) => /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(key);
+
+/** 週日規劃下一週，其他日子規劃本週 */
+export const planningWeek = (today: string) => (isoWeekday(today) === 7 ? shiftWeek(weekOf(today), 1) : weekOf(today));
+
+const PLANNED_KEY = 'growth-os:plannedWeek';
+
+/** 記住這台裝置已經規劃過，今日頁就不再提醒 */
+export function rememberPlanned(week: string) {
+  try {
+    localStorage.setItem(PLANNED_KEY, week);
+  } catch {
+    // 存不了頂多再提醒一次
+  }
+}
+
+/** 週日與週一提醒規劃；已經有週目標或走完規劃步驟就不提醒 */
+export function weekToPlan(goals: Goal[], today: string): string | null {
+  if (isoWeekday(today) !== 7 && isoWeekday(today) !== 1) return null;
+  const week = planningWeek(today);
+  return goalsOf(goals, 'week', week).length > 0 || localStorage.getItem(PLANNED_KEY) === week ? null : week;
 }
 
 /** 這一週沒做完的待辦 */
