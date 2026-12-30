@@ -60,7 +60,7 @@ function Extras({ config }: { config: SyncConfig }) {
     <div className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
       <details>
         <summary className="cursor-pointer px-4 py-3">更新試算表的程式（請用電腦）</summary>
-        <p className="px-4 pb-3 text-sm text-muted">更新後，收藏網址會自動帶入標題，也能使用下方的選用功能。請依照順序，先重新授權再部署，同步才不會中斷。</p>
+        <p className="px-4 pb-3 text-sm text-muted">更新後，收藏網址會自動帶入標題，也能使用每週自動備份與下方的選用功能。請依照順序，先重新授權再部署，同步才不會中斷。</p>
         <ol className="list-decimal space-y-3 pr-4 pb-4 pl-9">
           <li>
             打開連接的試算表，選「擴充功能 → Apps Script」，把原本的程式碼全部換成新的，然後儲存。

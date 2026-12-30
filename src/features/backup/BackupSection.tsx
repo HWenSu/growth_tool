@@ -4,6 +4,7 @@ import { countItems, createBackup, parseBackup, restoreBackup, type Backup } fro
 import { listSnapshots, readSnapshot } from '@/core/backup/snapshots';
 import { COLLECTIONS } from '@/core/store';
 import { Button } from '@/ui/Button';
+import { WeeklyBackup } from './WeeklyBackup';
 
 const LAST_EXPORT_KEY = 'growth-os:lastExport';
 const formatTime = (iso: string) => format(new Date(iso), 'yyyy/MM/dd HH:mm');
@@ -78,7 +79,7 @@ export function BackupSection() {
   const chooseSnapshot = (time: string) =>
     run(async () => {
       const snapshot = await readSnapshot(time);
-      if (!snapshot) throw new Error('找不到這份自動備份。');
+      if (!snapshot) throw new Error('找不到這份備份。');
       await preview(snapshot);
     });
 
@@ -87,7 +88,7 @@ export function BackupSection() {
       try {
         await restoreBackup(backup);
         setPending(null);
-        setNotice({ tone: 'ok', text: '匯入完成。原本的資料已保留在下方的自動備份。' });
+        setNotice({ tone: 'ok', text: '匯入完成。原本的資料已保留在下方的「匯入前的備份」。' });
       } finally {
         await refreshSnapshots();
       }
@@ -168,10 +169,12 @@ export function BackupSection() {
         </div>
       )}
 
+      <WeeklyBackup />
+
       {snapshots.length > 0 && (
         <div className="mt-6">
-          <h3 className="font-medium">自動備份</h3>
-          <p className="mt-1 text-sm text-muted">每次匯入前的資料，保留最近 3 份</p>
+          <h3 className="font-medium">匯入前的備份</h3>
+          <p className="mt-1 text-sm text-muted">每次匯入前自動保留的資料，存在這個瀏覽器，保留最近 3 份</p>
           <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
             {snapshots.map((time) => (
               <li key={time} className="flex min-h-12 items-center justify-between gap-3 pl-4">
@@ -180,7 +183,7 @@ export function BackupSection() {
                   type="button"
                   disabled={busy}
                   onClick={() => chooseSnapshot(time)}
-                  aria-label={`還原 ${formatTime(time)} 的自動備份`}
+                  aria-label={`還原 ${formatTime(time)} 的備份`}
                   className="min-h-12 px-4 text-sm text-accent disabled:opacity-50"
                 >
                   還原

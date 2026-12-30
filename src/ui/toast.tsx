@@ -16,7 +16,7 @@ export function showToast(text: string, action?: Toast['action']) {
   useToast.setState({ toast: { id: nextId++, text, action } });
 }
 
-const hide = () => useToast.setState({ toast: null });
+export const hideToast = () => useToast.setState({ toast: null });
 
 /** 放在版型裡一次即可 */
 export function Toaster() {
@@ -24,7 +24,7 @@ export function Toaster() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(hide, DURATION);
+    const timer = setTimeout(hideToast, DURATION);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -44,7 +44,7 @@ export function Toaster() {
                 type="button"
                 onClick={() => {
                   const { run } = toast.action!;
-                  hide();
+                  hideToast();
                   run().catch((e: Error) => showToast(e.message));
                 }}
                 className="min-h-12 shrink-0 px-4 font-medium text-accent"

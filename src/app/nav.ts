@@ -1,7 +1,7 @@
 import {
   BookOpen, CalendarDays, CalendarRange, CircleCheckBig, FolderKanban, GraduationCap, House,
   Inbox, Languages, Lightbulb, MessageCircleQuestionMark, Newspaper, Quote, Repeat, Search,
-  Settings, Table2, Tag, Timer, type LucideIcon,
+  Settings, Table2, Tag, Timer, Trash2, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -61,6 +61,7 @@ export const NAV: NavGroup[] = [
     title: '系統',
     items: [
       { path: '/tags', label: '標籤', icon: Tag, ready: 'Phase 1・步驟 5', about: '管理所有模組共用的標籤。' },
+      { path: '/trash', label: '最近刪除', icon: Trash2, ready: '', about: '' },
       { path: '/settings', label: '設定', icon: Settings, ready: '', about: '' },
     ],
   },

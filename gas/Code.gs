@@ -6,13 +6,15 @@
  *   2. 執行 setup，同意授權，從執行記錄複製同步金鑰
  *   3. 部署成「網頁應用程式」
  *
+ * 每週自動備份在成長 OS 的「設定 → 備份」開啟，存在雲端硬碟資料夾「成長OS備份」。
+ *
  * 選用功能，在上方的函式選單選擇後按「執行」：
  *   enableDailyEmail／disableDailyEmail  每天早上寄今天的摘要給自己
  *   enableCalendar／disableCalendar      把截止日與里程碑放到 Google 日曆
  *
  * 收藏網址時，會用你的 Google 帳號在雲端打開那個公開網頁，讀取標題。
  *
- * 只會使用自己建立的分頁「成長OS資料」、雲端硬碟資料夾「成長OS圖片」與日曆「成長 OS」，
+ * 只會使用自己建立的分頁「成長OS資料」、雲端硬碟資料夾「成長OS圖片」「成長OS備份」與日曆「成長 OS」，
  * 不會動到其他分頁、檔案與日曆。
  */
 
@@ -64,6 +66,7 @@ function doPost(e) {
     else if (body.action === 'sync') result = sync_(body);
     else if (body.action === 'capture') result = capture_(body);
     else if (body.action === 'pageTitle') result = { ok: true, title: readTitle_(String(body.url || '')) };
+    else if (body.action === 'weeklyBackup') result = weeklyBackup_(String(body.command));
     else if (body.action === 'putImage') result = putImage_(body);
     else if (body.action === 'getImage') result = getImage_(body);
     else result = { ok: false, error: 'unknown_action' };
@@ -295,8 +298,13 @@ function getSheet_() {
 // ── 圖片：存在你的雲端硬碟，不會設成公開 ──────────
 
 function getFolder_() {
+  return openFolder_('folderId', FOLDER_NAME);
+}
+
+/** 打開自己建立過的資料夾；被刪除時重新建立 */
+function openFolder_(property, name) {
   const props = PropertiesService.getScriptProperties();
-  const id = props.getProperty('folderId');
+  const id = props.getProperty(property);
   if (id) {
     try {
       const folder = DriveApp.getFolderById(id);
@@ -305,8 +313,8 @@ function getFolder_() {
       // 資料夾已被刪除，往下重新建立
     }
   }
-  const folder = DriveApp.createFolder(FOLDER_NAME);
-  props.setProperty('folderId', folder.getId());
+  const folder = DriveApp.createFolder(name);
+  props.setProperty(property, folder.getId());
   return folder;
 }
 
@@ -323,6 +331,79 @@ function getImage_(body) {
   if (!files.hasNext()) return { ok: true, found: false };
   const blob = files.next().getBlob();
   return { ok: true, found: true, type: blob.getContentType(), base64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+// ── 每週自動備份 ──────────────────────────────
+
+const BACKUP_FOLDER_NAME = '成長OS備份';
+const BACKUP_KEEP = 8;
+/** 只整理這個格式的檔案，資料夾裡的其他檔案不會動 */
+const BACKUP_FILE = /^成長OS備份 \d{4}-\d{2}-\d{2}\.json$/;
+
+/** 由成長 OS 的設定頁呼叫 */
+function weeklyBackup_(command) {
+  if (command === 'on') {
+    saveWeeklyBackup(); // 先確定能備份才開啟
+    removeTriggers_('saveWeeklyBackup');
+    ScriptApp.newTrigger('saveWeeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).inTimezone(timeZone_()).create();
+  } else if (command === 'off') removeTriggers_('saveWeeklyBackup');
+  else if (command === 'now') saveWeeklyBackup();
+
+  const lastAt = PropertiesService.getScriptProperties().getProperty('lastBackupAt') || '';
+  return {
+    ok: true,
+    enabled: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'saveWeeklyBackup'; }),
+    lastAt: lastAt,
+    folderUrl: lastAt ? openFolder_('backupFolderId', BACKUP_FOLDER_NAME).getUrl() : '',
+  };
+}
+
+/** 存成可以直接用「從檔案匯入」還原的格式。圖片已經在「成長OS圖片」，不重複存 */
+function saveWeeklyBackup() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000); // 不要讀到同步寫到一半的內容
+  let rows;
+  try {
+    const sheet = getSheet_();
+    const count = sheet.getLastRow() - 1;
+    rows = count > 0 ? sheet.getRange(2, 1, count, WIDTH).getValues() : [];
+  } finally {
+    lock.releaseLock();
+  }
+  const collections = {};
+  let saved = 0;
+  rows.forEach(function (row) {
+    if (!row[2]) return;
+    try {
+      const item = JSON.parse(row.slice(CONTENT_COLUMN - 1).map(function (cell) { return String(cell).slice(1); }).join(''));
+      if (!collections[row[1]]) collections[row[1]] = [];
+      collections[row[1]].push(item);
+      saved++;
+    } catch (error) {
+      // 內容被手動改壞的略過，其他的照樣備份
+    }
+  });
+  // 空的備份沒有用，也不能把之前好的擠掉
+  if (saved === 0) throw new Error('試算表裡沒有可以備份的資料，請先同步一次。');
+
+  const now = new Date().toISOString();
+  const folder = openFolder_('backupFolderId', BACKUP_FOLDER_NAME);
+  const old = [];
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const file = files.next();
+    if (BACKUP_FILE.test(file.getName())) old.push(file);
+  }
+  const name = BACKUP_FOLDER_NAME + ' ' + dayKey_() + '.json';
+  folder.createFile(name, JSON.stringify({
+    app: 'growth-os', backupVersion: 1, exportedAt: now, collections: collections, unreadable: {}, images: {},
+  }), 'application/json');
+  PropertiesService.getScriptProperties().setProperty('lastBackupAt', now);
+
+  // 新的存好之後才整理舊的；移到垃圾桶，30 天內還能救回來
+  old.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });
+  old.filter(function (file) { return file.getName() === name; }).forEach(function (file) { file.setTrashed(true); });
+  old.filter(function (file) { return file.getName() !== name; }).slice(BACKUP_KEEP - 1).forEach(function (file) { file.setTrashed(true); });
 }
 
 // ── 每日摘要與日曆共用 ─────────────────────────

@@ -16,11 +16,19 @@ export interface SyncResult {
   more: boolean;
 }
 
+export interface BackupStatus {
+  enabled: boolean;
+  /** 上次成功備份的時間；還沒備份過是空字串 */
+  lastAt: string;
+  folderUrl: string;
+}
+
 interface Actions {
   ping: [object, object];
   sync: [{ since: number; changes: Change[] }, SyncResult];
   putImage: [{ ref: string; type: string; base64: string }, object];
   pageTitle: [{ url: string }, { title: string }];
+  weeklyBackup: [{ command: 'status' | 'on' | 'off' | 'now' }, BackupStatus];
   getImage: [{ ref: string }, { found: boolean; type?: string; base64?: string }];
 }
 

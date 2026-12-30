@@ -18,6 +18,7 @@ import { SearchPage } from '@/features/search/SearchPage';
 import { TablesPage } from '@/features/tables/TablesPage';
 import { TagsPage } from '@/features/tags/TagsPage';
 import { TasksPage } from '@/features/tasks/TasksPage';
+import { TrashPage } from '@/features/trash/TrashPage';
 import { TodayPage } from '@/features/today/TodayPage';
 import { Layout } from './Layout';
 import { ALL_ITEMS } from './nav';
@@ -44,6 +45,7 @@ const READY: Record<string, ReactElement> = {
   '/cards': <CardsPage />,
   '/tables': <TablesPage />,
   '/tags': <TagsPage />,
+  '/trash': <TrashPage />,
   '/settings': <SettingsPage />,
 };
 

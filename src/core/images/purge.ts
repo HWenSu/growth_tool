@@ -3,7 +3,7 @@ import { COLLECTIONS } from '@/core/store';
 import type { Attachment } from '@/core/types';
 import { deleteImages, readImageRefs } from './index';
 
-const KEEP_DAYS = 30;
+export const IMAGE_KEEP_DAYS = 30;
 
 /** 找出可以清掉的圖片：圖片本身或它所屬的項目，已經刪除超過 30 天 */
 export function findExpired(
@@ -11,7 +11,7 @@ export function findExpired(
   deletedAtById: Map<string, string | null>,
   now: Date = new Date(),
 ): string[] {
-  const limit = subDays(now, KEEP_DAYS).toISOString();
+  const limit = subDays(now, IMAGE_KEEP_DAYS).toISOString();
   const expired = (deletedAt: string | null | undefined) => !!deletedAt && deletedAt < limit;
   const gone = (a: Attachment) => expired(a.deletedAt) || expired(deletedAtById.get(a.ownerId));
   // 案例會共用待辦的圖片，只要還有一處在用就留著

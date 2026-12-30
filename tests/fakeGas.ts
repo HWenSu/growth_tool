@@ -69,11 +69,23 @@ export function createFakeGas(path = 'gas/Code.gs') {
     },
     createFile: (blob: { name: string; type: string; bytes: number[] }) => images.set(blob.name, blob),
   };
+  /** 備份資料夾 */
+  let backups: { name: string; content: string }[] = [];
+  const backupFolder = {
+    getId: () => 'backups',
+    getUrl: () => 'https://drive.google.com/drive/folders/backups',
+    isTrashed: () => false,
+    getFiles: () => {
+      const list = backups.map((file) => ({ getName: () => file.name, setTrashed: () => (backups = backups.filter((x) => x !== file)) }));
+      return { hasNext: () => list.length > 0, next: () => list.shift()! };
+    },
+    createFile: (name: string, content: string) => backups.push({ name, content }),
+  };
   const mails: { to: string; subject: string; body: string; htmlBody: string }[] = [];
   let triggers: { name: string; getHandlerFunction: () => string }[] = [];
   const trigger = (name: string) => {
     const builder: Record<string, unknown> = {};
-    for (const step of ['timeBased', 'atHour', 'everyDays', 'everyHours', 'inTimezone']) builder[step] = () => builder;
+    for (const step of ['timeBased', 'atHour', 'everyDays', 'everyHours', 'onWeekDay', 'inTimezone']) builder[step] = () => builder;
     builder.create = () => triggers.push({ name, getHandlerFunction: () => name });
     return builder;
   };
@@ -118,6 +130,7 @@ export function createFakeGas(path = 'gas/Code.gs') {
     MailApp: { sendEmail: (mail: (typeof mails)[number]) => mails.push(mail) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'me@example.com' }) },
     ScriptApp: {
+      WeekDay: { SUNDAY: 7 },
       newTrigger: trigger,
       getProjectTriggers: () => [...triggers],
       deleteTrigger: (t: (typeof triggers)[number]) => (triggers = triggers.filter((x) => x !== t)),
@@ -134,7 +147,10 @@ export function createFakeGas(path = 'gas/Code.gs') {
     },
     SpreadsheetApp: { getActiveSpreadsheet: () => file, openById: () => file, flush: () => {} },
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
-    DriveApp: { createFolder: () => folder, getFolderById: () => folder },
+    DriveApp: {
+      createFolder: (name: string) => (name.includes('備份') ? backupFolder : folder),
+      getFolderById: (id: string) => (id === 'backups' ? backupFolder : folder),
+    },
     Utilities: {
       formatDate: (date: Date, timeZone: string, format: string) => {
         const day = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
@@ -153,15 +169,17 @@ export function createFakeGas(path = 'gas/Code.gs') {
   };
   const script = new Function(
     ...Object.keys(globals),
-    `${readFileSync(path, 'utf8')}\nreturn { setup, changeKey, doPost, enableDailyEmail, disableDailyEmail, sendDailyEmail, enableCalendar, disableCalendar, updateCalendar };`,
+    `${readFileSync(path, 'utf8')}\nreturn { setup, changeKey, doPost, enableDailyEmail, disableDailyEmail, sendDailyEmail, enableCalendar, disableCalendar, updateCalendar, saveWeeklyBackup };`,
   )(...Object.values(globals)) as Record<
-    'setup' | 'changeKey' | 'enableDailyEmail' | 'disableDailyEmail' | 'sendDailyEmail' | 'enableCalendar' | 'disableCalendar' | 'updateCalendar', () => void
+    'setup' | 'changeKey' | 'enableDailyEmail' | 'disableDailyEmail' | 'sendDailyEmail' | 'enableCalendar' | 'disableCalendar' | 'updateCalendar' | 'saveWeeklyBackup', () => void
   > & { doPost(e: object): { text: string } };
 
   return {
     ...script,
     sheets,
     images,
+    backups: () => backups,
+    addBackupFile: (name: string) => backups.push({ name, content: '' }),
     pages,
     setPage: (url: string, html: string, extra: { status?: number; type?: string } = {}) =>
       void pages.set(url, { bytes: new TextEncoder().encode(html), ...extra }),

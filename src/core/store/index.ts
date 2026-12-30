@@ -10,6 +10,7 @@ type LoadState = {
   load: () => Promise<void>;
   error: Error | null;
   updateMany(patches: { id: string; patch: object }[]): Promise<void>;
+  restoreMany(ids: string[]): Promise<void>;
 };
 
 export interface CollectionInfo {

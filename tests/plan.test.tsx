@@ -5,6 +5,7 @@ import { addGoal, goalPercent, moveGoalToNextWeek } from '@/core/services/plan';
 import { addTask, setTaskDone } from '@/core/services/tasks';
 import { loadAll, useGoals, useTasks } from '@/core/store';
 import { describeWeek, formatWeekRange, shiftWeek, toWeekKey } from '@/core/utils/date';
+import { hideToast } from '@/ui/toast';
 
 beforeEach(async () => {
   localStorage.clear();
@@ -78,7 +79,9 @@ it('未完成移到下週，已完成留在本週；復原回到各自原本的�
   fireEvent.click(button('未完成的 1 件移到下週'));
   await waitFor(() => expect(task('沒做完').plannedWeek).toBe(next));
   expect(task('做完了').plannedWeek).toBe(week);
+  await screen.findByRole('button', { name: '復原' });
   cleanup();
+  hideToast();
 
   await addTask({ title: '上週的', plannedWeek: last });
   await addTask({ title: '更早的', plannedWeek: shiftWeek(week, -3) });
